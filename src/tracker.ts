@@ -136,6 +136,7 @@ export function calculateProduction(state: Pick<TrackerState, 'players' | 'build
 }
 
 export type TrackerAction =
+  | { type: 'playKnight'; playerId: string; hexId: string | null; newHexes?: HexTile[] }
   | { type: 'knights'; playerId: string; amount: number }
   | { type: 'roads'; playerId: string; amount: number }
   | { type: 'longestRoad'; playerId: string | null }
@@ -159,6 +160,11 @@ function recordRoll(state: TrackerState, total: number, robberBefore = { hexId: 
 export function trackerReducer(state: TrackerState, action: TrackerAction): TrackerState {
   state = ensureVillageIndexes(state);
   switch (action.type) {
+    case 'playKnight': {
+      if (state.phase === 'placement' || !state.players.some((player) => player.id === action.playerId)) return state;
+      const moved = trackerReducer(state, { type: 'robber', hexId: action.hexId, recordSeven: false, newHexes: action.newHexes });
+      return moved === state ? state : trackerReducer(moved, { type: 'knights', playerId: action.playerId, amount: 1 });
+    }
     case 'knights': {
       if (state.phase === 'placement' || !state.players.some((player) => player.id === action.playerId)
         || !Number.isInteger(action.amount) || Math.abs(action.amount) !== 1) return state;

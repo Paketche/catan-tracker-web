@@ -15,6 +15,41 @@ function knights(state, playerId, amount = 1) {
   return trackerReducer(state, { type: 'knights', playerId, amount });
 }
 
+test('playing a knight commits its robber move and count together without recording a roll', () => {
+  let state = preparedGame();
+  state = trackerReducer(state, { type: 'robber', hexId: wood.id, recordSeven: true });
+  state = knights(knights(state, 'bob'), 'bob');
+  const played = trackerReducer(state, { type: 'playKnight', playerId: 'bob', hexId: wheat.id });
+  assert.equal(played.knights.bob, 3);
+  assert.equal(played.knights.alice, 0);
+  assert.equal(played.largestArmyPlayerId, 'bob');
+  assert.equal(played.robberHexId, wheat.id);
+  assert.equal(played.robberSourceRollId, null);
+  assert.deepEqual(played.rolls, state.rolls);
+  assert.equal(played.nextRollId, state.nextRollId);
+  assert.equal(played.turnIndex, state.turnIndex);
+  const undone = trackerReducer(played, { type: 'undoRoll' });
+  assert.equal(undone.robberHexId, wheat.id);
+  assert.equal(undone.knights.bob, 3);
+  const newTile = { id: 'hex-99', label: 'New', number: 8, resource: 'sheep' };
+  const added = trackerReducer(played, { type: 'playKnight', playerId: 'alice', hexId: newTile.id, newHexes: [newTile] });
+  assert.equal(added.knights.alice, 1);
+  assert.equal(added.robberHexId, newTile.id);
+  assert.ok(added.hexes.some((hex) => hex.id === newTile.id));
+  const desert = trackerReducer(added, { type: 'playKnight', playerId: 'alice', hexId: null });
+  assert.equal(desert.robberHexId, null);
+  assert.equal(desert.knights.alice, 2);
+});
+
+test('invalid knight moves leave robber, counts, and hexes unchanged', () => {
+  const state = preparedGame();
+  assert.equal(trackerReducer(state, { type: 'playKnight', playerId: 'alice', hexId: 'missing' }), state);
+  assert.equal(trackerReducer(state, { type: 'playKnight', playerId: 'missing', hexId: null }), state);
+  assert.equal(trackerReducer(state, { type: 'playKnight', playerId: 'alice', hexId: 'hex-99', newHexes: [{ ...wood, id: 'hex-99', number: 7 }] }), state);
+  const setup = createTracker(game);
+  assert.equal(trackerReducer(setup, { type: 'playKnight', playerId: 'alice', hexId: null }), setup);
+});
+
 test('Largest Army starts at three played knights and adds two points alongside buildings and Longest Road', () => {
   let state = addBuilding(playingTracker(game), 'alice', [], []);
   state = trackerReducer(state, { type: 'roads', playerId: 'alice', amount: 5 });

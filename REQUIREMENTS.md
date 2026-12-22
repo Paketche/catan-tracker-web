@@ -92,7 +92,7 @@ the intended app; they do not indicate that a feature has been implemented.
 | Q3 | Each city is worth 2 points. Upgrading a village replaces its 1 point with 2. |
 | Q4 | Longest Road is worth 2 points and requires at least 5 roads. |
 | Q5 | Provide a button to mark the Longest Road holder manually. |
-| Q6 | Track played knights per player with add/remove controls. |
+| Q6 | Track played knights per player. Play knight beside the count opens the robber dialog without the Record a roll of 7 option. Confirming moves the robber and adds one knight; cancelling changes neither. Retain a minus control for corrections. |
 | Q7 | Largest Army gives 2 points at a minimum of 3 played knights. Award it automatically; the holder retains it on ties and a higher count takes it. Corrections recalculate ownership; tied leaders without a holder remain unclaimed. |
 
 ## 6. Roll entry and resource production
@@ -163,6 +163,7 @@ These implementation choices can be revisited.
 - Point totals appear beside each player: 1 per village, 2 per city, and 2 for the manually marked Longest Road holder. Scores update with building changes.
 - The roads panel has Mark Longest Road, enabled at five roads. Marking another player transfers the bonus. Remove Longest Road clears it, and dropping below five roads clears it automatically.
 - Played knights and Largest Army are saved with the game. Existing saved games start with zero knights without losing progress. Knights cannot be entered during setup.
+- Play knight confirms the selected player's knight and robber movement together, including newly added hexes. It does not record a roll or advance the turn. The separate 7 / Move robber action retains its roll switch and does not add a knight.
 - Villages can be added, edited, removed, and upgraded to cities. Cities can be changed back to villages to correct entries. Automatic building labels remain stable when upgraded. Custom village and hex name inputs are removed.
 - Village indexes are maintained separately for each player. Existing games using global labels are updated without clearing game data. Editing, upgrading, or removing a building does not renumber the remaining buildings.
 - Each building has zero to three distinct adjacent productive hexes, displayed as number/resource chips. Hexes have shared labels and can be reused across players' buildings. Different hexes may have the same number and resource. New hexes are saved with the building; cancelling the editor discards new hexes.

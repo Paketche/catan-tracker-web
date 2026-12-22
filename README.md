@@ -31,6 +31,8 @@ screens show a prompt to rotate the device.
 - Points: villages 1, cities 2, and a manually marked Longest Road bonus of 2 with
   a minimum of five roads. Played-knight counters automatically award Largest Army
   (+2) at three knights; the holder retains the bonus on ties.
+  Play knight opens the robber dialog and adds a knight only when the move is
+  confirmed. Cancelling changes neither the robber nor the knight count.
 
 Lobby and game state are saved locally in this browser. They are not synchronized
 between devices. Players' hands are not recorded.

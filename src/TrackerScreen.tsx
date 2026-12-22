@@ -14,7 +14,7 @@ function Production({ counts }: { counts: ResourceCounts }) {
 export function TrackerScreen({ state, dispatch, onExit }: { state: TrackerState; dispatch: (action: TrackerAction) => void; onExit: () => void }) {
   const [selectedId, setSelectedId] = useState(state.players[state.turnIndex].id);
   const [editor, setEditor] = useState<{ key: number; playerId: string; building: Building | null } | null>(null);
-  const [robber, setRobber] = useState(false);
+  const [robber, setRobber] = useState<{ knightPlayerId?: string } | null>(null);
   const nextEditor = useRef(1);
   const selected = state.players.find((player) => player.id === selectedId)!;
   const active = state.players[state.turnIndex];
@@ -57,7 +57,7 @@ export function TrackerScreen({ state, dispatch, onExit }: { state: TrackerState
       </section>
       {!placing && <section className="panel"><div className="panel-heading"><h2 className="with-avatar"><Avatar player={selected} />{selected.name}’s knights</h2>
         <div className="actions"><button className="icon-button" aria-label={'Remove a played knight for ' + selected.name} disabled={state.knights[selectedId] === 0} onClick={() => dispatch({ type: 'knights', playerId: selectedId, amount: -1 })}>−</button>
-          <strong className="road-count" aria-label={selected.name + ' played knights'}>{state.knights[selectedId]}</strong><button className="icon-button" aria-label={'Add a played knight for ' + selected.name} onClick={() => dispatch({ type: 'knights', playerId: selectedId, amount: 1 })}>+</button></div>
+          <strong className="road-count" aria-label={selected.name + ' played knights'}>{state.knights[selectedId]}</strong><Button onClick={() => setRobber({ knightPlayerId: selectedId })}>Play knight</Button></div>
       </div><small>Largest Army · {armyHolder ? armyHolder.name + ' (+2 points)' : 'Unclaimed'}</small>
         <small>Count knights played. At least 3 are needed. The holder keeps the bonus on a tie.</small>
       </section>}
@@ -80,10 +80,10 @@ export function TrackerScreen({ state, dispatch, onExit }: { state: TrackerState
       </button>)}
     </div></section>{placing ? <section className="panel"><h2>Setup phase</h2><p>Rolling starts after everyone places two villages and two roads.</p></section>
       : <section className="panel"><h2>Record a roll</h2><div className="number-pad">{ROLL_NUMBERS.map((number) => <button key={number} aria-label={'Record dice roll ' + number} onClick={() => dispatch({ type: 'roll', total: number })}>{number}</button>)}</div>
-        <Button secondary onClick={() => setRobber(true)}>7 / Move robber</Button><small>Robber: {blocked ? blocked.number + ' · ' + RESOURCES.find((resource) => resource.id === blocked.resource)!.name : 'Desert / no production blocked'}</small>
+        <Button secondary onClick={() => setRobber({})}>7 / Move robber</Button><small>Robber: {blocked ? blocked.number + ' · ' + RESOURCES.find((resource) => resource.id === blocked.resource)!.name : 'Desert / no production blocked'}</small>
       </section>}
     </aside></div>
     {editor && <BuildingEditor key={editor.key} state={state} playerId={editor.playerId} building={editor.building} onClose={() => setEditor(null)} onSave={(action) => { dispatch(action); setEditor(null); }} />}
-    {robber && <RobberDialog state={state} onClose={() => setRobber(false)} onConfirm={(action) => { dispatch(action); setRobber(false); }} />}
+    {robber && <RobberDialog state={state} knightPlayerId={robber.knightPlayerId} onClose={() => setRobber(null)} onConfirm={(action) => { dispatch(action); setRobber(null); }} />}
   </>;
 }
