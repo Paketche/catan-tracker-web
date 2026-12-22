@@ -27,6 +27,7 @@ export function TrackerScreen({ state, dispatch, onExit }: { state: TrackerState
   const buildings = state.buildings.filter((building) => building.playerId === selectedId);
   const points = calculatePoints(state);
   const last = state.rolls.at(-1);
+  const roller = state.players.find((player) => player.id === last?.playerId);
   const holder = state.players.find((player) => player.id === state.longestRoadPlayerId);
   const ownsRoad = holder?.id === selectedId;
   const armyHolder = state.players.find((player) => player.id === state.largestArmyPlayerId);
@@ -48,7 +49,7 @@ export function TrackerScreen({ state, dispatch, onExit }: { state: TrackerState
           {index > 0 ? ' → ' : ''}{index === 0 ? <strong>{state.players.find((player) => player.id === id)!.name}</strong> : state.players.find((player) => player.id === id)!.name}
         </span>)}</small>{!canEdit && <Button secondary onClick={() => setSelectedId(active.id)}>View {active.name}</Button>}
       </section>}
-      {last && <section className="panel"><div className="panel-heading"><h2>Roll: {last.total}</h2><Button secondary onClick={() => dispatch({ type: 'undoRoll' })}>Undo roll</Button></div>
+      {last && <section className="panel"><div className="panel-heading"><h2>{roller?.name} Rolled: {last.total}</h2><Button secondary onClick={() => dispatch({ type: 'undoRoll' })}>Undo roll</Button></div>
         <p>{last.total === 7 ? 'Robber roll — no resources produced.' : 'Resources produced by this roll'}</p>
         {state.players.map((player) => <div className="production-row" key={player.id}><div className="production-player"><Avatar player={player} /><strong>{player.name}</strong></div><Production counts={last.production[player.id]} blocked={last.blockedProduction?.[player.id]} /></div>)}
       </section>}
