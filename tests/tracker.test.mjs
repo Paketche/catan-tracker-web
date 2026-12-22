@@ -11,6 +11,73 @@ const wood = { id: 'hex-1', label: 'Forest', number: 6, resource: 'wood' };
 const wheat = { id: 'hex-2', label: 'Fields', number: 9, resource: 'wheat' };
 const moreWood = { id: 'hex-3', label: 'Other forest', number: 6, resource: 'wood' };
 
+function knights(state, playerId, amount = 1) {
+  return trackerReducer(state, { type: 'knights', playerId, amount });
+}
+
+test('Largest Army starts at three played knights and adds two points alongside buildings and Longest Road', () => {
+  let state = addBuilding(playingTracker(game), 'alice', [], []);
+  state = trackerReducer(state, { type: 'roads', playerId: 'alice', amount: 5 });
+  state = trackerReducer(state, { type: 'longestRoad', playerId: 'alice' });
+  state = knights(knights(state, 'alice'), 'alice');
+  assert.equal(state.knights.alice, 2);
+  assert.equal(state.largestArmyPlayerId, null);
+  assert.equal(calculatePoints(state).alice.total, 3);
+  state = knights(state, 'alice');
+  assert.equal(state.largestArmyPlayerId, 'alice');
+  assert.equal(calculatePoints(state).alice.largestArmyPoints, 2);
+  assert.equal(calculatePoints(state).alice.total, 5);
+});
+
+test('the army holder retains ties, loses to a higher count, and corrections recalculate the bonus', () => {
+  let state = playingTracker(game);
+  for (let i = 0; i < 3; i++) state = knights(state, 'alice');
+  for (let i = 0; i < 3; i++) state = knights(state, 'bob');
+  assert.equal(state.largestArmyPlayerId, 'alice');
+  state = knights(state, 'bob');
+  assert.equal(state.largestArmyPlayerId, 'bob');
+  assert.equal(calculatePoints(state).alice.largestArmyPoints, 0);
+  assert.equal(calculatePoints(state).bob.largestArmyPoints, 2);
+  state = knights(state, 'bob', -1);
+  assert.equal(state.largestArmyPlayerId, 'bob');
+  state = knights(state, 'bob', -1);
+  assert.equal(state.largestArmyPlayerId, 'alice');
+  state = knights(state, 'alice', -1);
+  assert.equal(state.largestArmyPlayerId, null);
+  assert.equal(calculatePoints(state).alice.largestArmyPoints, 0);
+});
+
+test('correcting the holder to below tied eligible leaders leaves Largest Army unclaimed', () => {
+  let state = playingTracker(game);
+  for (const playerId of ['alice', 'bob', 'charlie']) {
+    for (let i = 0; i < 3; i++) state = knights(state, playerId);
+  }
+  state = knights(state, 'alice', -1);
+  assert.equal(state.largestArmyPlayerId, null);
+  state = knights(state, 'charlie');
+  assert.equal(state.largestArmyPlayerId, 'charlie');
+});
+
+test('knight controls reject setup and invalid entries, never become negative, and preserve saved games', () => {
+  const setup = createTracker(game);
+  assert.equal(knights(setup, 'alice'), setup);
+  const playing = playingTracker(game);
+  assert.equal(knights(playing, 'missing'), playing);
+  assert.equal(knights(playing, 'alice', 0.5), playing);
+  assert.equal(knights(playing, 'alice', 3), playing);
+  assert.equal(knights(playing, 'alice', -1).knights.alice, 0);
+  const legacy = preparedGame();
+  delete legacy.knights; delete legacy.largestArmyPlayerId;
+  const migrated = ensureVillageIndexes(legacy);
+  assert.deepEqual(migrated.knights, { alice: 0, bob: 0, charlie: 0 });
+  assert.equal(migrated.largestArmyPlayerId, null);
+  assert.deepEqual(migrated.buildings, legacy.buildings);
+  assert.deepEqual(migrated.roads, legacy.roads);
+  const restored = ensureVillageIndexes(JSON.parse(JSON.stringify(knights(knights(knights(migrated, 'alice'), 'alice'), 'alice'))));
+  assert.equal(restored.knights.alice, 3);
+  assert.equal(restored.largestArmyPlayerId, 'alice');
+});
+
 test('visible hex labels are scoped to the building rather than the shared tile identifier', () => {
   assert.equal(adjacentHexLabel(['hex-90', 'hex-12'], 'hex-12'), 'Hex 2');
   assert.equal(adjacentHexLabel(['hex-12'], 'hex-12'), 'Hex 1');
@@ -184,7 +251,7 @@ test('village and city points follow building changes without double-counting up
   assert.equal(calculatePoints(state).bob.total, 0);
   const id = state.buildings[0].id;
   state = trackerReducer(state, { type: 'buildingKind', id, kind: 'city' });
-  assert.deepEqual(calculatePoints(state).alice, { villagePoints: 1, cityPoints: 2, longestRoadPoints: 0, total: 3 });
+  assert.deepEqual(calculatePoints(state).alice, { villagePoints: 1, cityPoints: 2, longestRoadPoints: 0, largestArmyPoints: 0, total: 3 });
   state = trackerReducer(state, { type: 'buildingKind', id, kind: 'village' });
   assert.equal(calculatePoints(state).alice.total, 2);
   state = trackerReducer(state, { type: 'removeBuilding', id });

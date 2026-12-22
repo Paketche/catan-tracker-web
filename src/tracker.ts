@@ -37,6 +37,7 @@ export type TrackerState = {
   phase: 'placement' | 'playing'; placementStep: number;
   players: Player[]; roads: Record<string, number>; buildings: Building[]; hexes: HexTile[];
   longestRoadPlayerId: string | null;
+  knights: Record<string, number>; largestArmyPlayerId: string | null;
   nextVillageIndex: Record<string, number>;
   robberHexIds: string[];
   rolls: Roll[]; turnIndex: number; turnNumber: number; robberHexId: string | null;
@@ -75,6 +76,7 @@ export function createTracker(game: StartedGame): TrackerState {
     phase: 'placement', placementStep: 0,
     players: game.players.map((player) => ({ ...player })),
     roads: Object.fromEntries(game.players.map((player) => [player.id, 0])),
+    knights: Object.fromEntries(game.players.map((player) => [player.id, 0])), largestArmyPlayerId: null,
     nextVillageIndex: Object.fromEntries(game.players.map((player) => [player.id, 1])),
     buildings: [], hexes: [], rolls: [], turnIndex: 0, turnNumber: 1, longestRoadPlayerId: null, robberHexIds: [],
     robberHexId: null, robberSourceRollId: null, nextBuildingId: 1, nextHexId: 1, nextRollId: 1,
@@ -83,6 +85,7 @@ export function createTracker(game: StartedGame): TrackerState {
 
 export function ensureVillageIndexes(state: TrackerState): TrackerState {
   if (!state.phase) state = { ...state, phase: 'playing', placementStep: state.players.length * 2 };
+  if (!state.knights) state = { ...state, knights: Object.fromEntries(state.players.map((player) => [player.id, 0])), largestArmyPlayerId: null };
   if (state.nextVillageIndex) return state;
   const nextVillageIndex = Object.fromEntries(state.players.map((player) => [player.id, 1]));
   const buildings = state.buildings.map((building) => {
@@ -104,15 +107,16 @@ export function placementProgress(state: TrackerState): { requiredCount: number;
   return { requiredCount, villagePlaced, roadPlaced, ready: villagePlaced && roadPlaced };
 }
 
-export type PlayerPoints = { villagePoints: number; cityPoints: number; longestRoadPoints: number; total: number };
+export type PlayerPoints = { villagePoints: number; cityPoints: number; longestRoadPoints: number; largestArmyPoints: number; total: number };
 
-export function calculatePoints(state: Pick<TrackerState, 'players' | 'buildings' | 'roads' | 'longestRoadPlayerId'>): Record<string, PlayerPoints> {
+export function calculatePoints(state: Pick<TrackerState, 'players' | 'buildings' | 'roads' | 'longestRoadPlayerId' | 'knights' | 'largestArmyPlayerId'>): Record<string, PlayerPoints> {
   return Object.fromEntries(state.players.map((player) => {
     const buildings = state.buildings.filter((building) => building.playerId === player.id);
     const villagePoints = buildings.filter((building) => building.kind === 'village').length;
     const cityPoints = buildings.filter((building) => building.kind === 'city').length * 2;
     const longestRoadPoints = state.longestRoadPlayerId === player.id && state.roads[player.id] >= 5 ? 2 : 0;
-    return [player.id, { villagePoints, cityPoints, longestRoadPoints, total: villagePoints + cityPoints + longestRoadPoints }];
+    const largestArmyPoints = state.largestArmyPlayerId === player.id && (state.knights?.[player.id] ?? 0) >= 3 ? 2 : 0;
+    return [player.id, { villagePoints, cityPoints, longestRoadPoints, largestArmyPoints, total: villagePoints + cityPoints + longestRoadPoints + largestArmyPoints }];
   }));
 }
 
@@ -132,6 +136,7 @@ export function calculateProduction(state: Pick<TrackerState, 'players' | 'build
 }
 
 export type TrackerAction =
+  | { type: 'knights'; playerId: string; amount: number }
   | { type: 'roads'; playerId: string; amount: number }
   | { type: 'longestRoad'; playerId: string | null }
   | { type: 'saveBuilding'; id: string | null; playerId: string; hexIds: string[]; newHexes: HexTile[]; updatedHexes?: HexTile[] }
@@ -154,6 +159,16 @@ function recordRoll(state: TrackerState, total: number, robberBefore = { hexId: 
 export function trackerReducer(state: TrackerState, action: TrackerAction): TrackerState {
   state = ensureVillageIndexes(state);
   switch (action.type) {
+    case 'knights': {
+      if (state.phase === 'placement' || !state.players.some((player) => player.id === action.playerId)
+        || !Number.isInteger(action.amount) || Math.abs(action.amount) !== 1) return state;
+      const knights = { ...state.knights, [action.playerId]: Math.max(0, state.knights[action.playerId] + action.amount) };
+      const highest = Math.max(3, ...state.players.map((player) => knights[player.id]));
+      const leaders = state.players.filter((player) => knights[player.id] === highest);
+      const largestArmyPlayerId = leaders.some((player) => player.id === state.largestArmyPlayerId)
+        ? state.largestArmyPlayerId : leaders.length === 1 ? leaders[0].id : null;
+      return { ...state, knights, largestArmyPlayerId };
+    }
     case 'roads': {
       if (!(action.playerId in state.roads) || !Number.isInteger(action.amount)) return state;
       if (state.phase === 'placement' && (action.playerId !== state.players[state.turnIndex].id

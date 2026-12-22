@@ -26,6 +26,7 @@ export function TrackerScreen({ state, dispatch, onExit }: { state: TrackerState
   const last = state.rolls.at(-1);
   const holder = state.players.find((player) => player.id === state.longestRoadPlayerId);
   const ownsRoad = holder?.id === selectedId;
+  const armyHolder = state.players.find((player) => player.id === state.largestArmyPlayerId);
   const blocked = state.hexes.find((hex) => hex.id === state.robberHexId);
   function openEditor(building: Building | null) { setEditor({ key: nextEditor.current++, playerId: selectedId, building }); }
   function advance() { const next = trackerReducer(state, { type: 'nextTurn' }); if (next !== state) { setSelectedId(next.players[next.turnIndex].id); dispatch({ type: 'nextTurn' }); } }
@@ -54,6 +55,12 @@ export function TrackerScreen({ state, dispatch, onExit }: { state: TrackerState
         <Button secondary disabled={!ownsRoad && state.roads[selectedId] < 5} onClick={() => dispatch({ type: 'longestRoad', playerId: ownsRoad ? null : selectedId })}>{ownsRoad ? 'Remove Longest Road' : 'Mark Longest Road'}</Button></div>
         {!ownsRoad && state.roads[selectedId] < 5 && <small>At least 5 roads are needed to mark Longest Road.</small>}</>}
       </section>
+      {!placing && <section className="panel"><div className="panel-heading"><h2 className="with-avatar"><Avatar player={selected} />{selected.name}’s knights</h2>
+        <div className="actions"><button className="icon-button" aria-label={'Remove a played knight for ' + selected.name} disabled={state.knights[selectedId] === 0} onClick={() => dispatch({ type: 'knights', playerId: selectedId, amount: -1 })}>−</button>
+          <strong className="road-count" aria-label={selected.name + ' played knights'}>{state.knights[selectedId]}</strong><button className="icon-button" aria-label={'Add a played knight for ' + selected.name} onClick={() => dispatch({ type: 'knights', playerId: selectedId, amount: 1 })}>+</button></div>
+      </div><small>Largest Army · {armyHolder ? armyHolder.name + ' (+2 points)' : 'Unclaimed'}</small>
+        <small>Count knights played. At least 3 are needed. The holder keeps the bonus on a tie.</small>
+      </section>}
       <div className="panel-heading"><h2>Villages & cities</h2><Button disabled={!canEdit || placing && buildings.length >= progress.requiredCount} onClick={() => openEditor(null)}>+ Add village</Button></div>
       {buildings.length === 0 && <section className="panel"><h2>Place your first villages</h2><p>Add {selected.name}’s villages and their adjacent production tiles.</p></section>}
       {buildings.map((building) => <section key={building.id} className="panel"><div className="panel-heading"><div><span className="eyebrow">{building.kind} · {building.kind === 'city' ? '2 resources' : '1 resource'} per tile</span><h2>{building.label}</h2></div>
@@ -66,8 +73,9 @@ export function TrackerScreen({ state, dispatch, onExit }: { state: TrackerState
       </section>)}
     </section><aside className="game-right"><section className="panel players-panel"><h2>Players · turn order</h2><div className="player-list">
       {state.players.map((player, index) => <button key={player.id} className={'player-row' + (selectedId === player.id ? ' selected' : '')} aria-pressed={selectedId === player.id} onClick={() => setSelectedId(player.id)}>
-        <span>{index + 1}</span><Avatar player={player} /><div className="player-details"><strong>{player.name}</strong><small>{state.roads[player.id]} roads · {state.buildings.filter((building) => building.playerId === player.id).length} buildings</small>
-          {points[player.id].longestRoadPoints > 0 && <small className="tag">Longest Road +2</small>}</div>
+        <span>{index + 1}</span><Avatar player={player} /><div className="player-details"><strong>{player.name}</strong><small>{state.roads[player.id]} roads · {state.buildings.filter((building) => building.playerId === player.id).length} buildings · {state.knights[player.id]} knights</small>
+          {points[player.id].longestRoadPoints > 0 && <small className="tag">Longest Road +2</small>}
+          {points[player.id].largestArmyPoints > 0 && <small className="tag">Largest Army +2</small>}</div>
         <div className="score-column"><strong>{points[player.id].total} pt</strong>{index === state.turnIndex && <small className="tag">{placing ? 'PLACE' : 'TURN'}</small>}</div>
       </button>)}
     </div></section>{placing ? <section className="panel"><h2>Setup phase</h2><p>Rolling starts after everyone places two villages and two roads.</p></section>

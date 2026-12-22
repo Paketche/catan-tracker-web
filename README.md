@@ -29,7 +29,8 @@ screens show a prompt to rotate the device.
 - Per-roll resource production, robber blocking, adding previously unentered
   robber tiles, undo, and fixed player turn order.
 - Points: villages 1, cities 2, and a manually marked Longest Road bonus of 2 with
-  a minimum of five roads.
+  a minimum of five roads. Played-knight counters automatically award Largest Army
+  (+2) at three knights; the holder retains the bonus on ties.
 
 Lobby and game state are saved locally in this browser. They are not synchronized
 between devices. Players' hands are not recorded.
