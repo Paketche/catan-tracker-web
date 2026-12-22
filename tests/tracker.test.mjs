@@ -1,0 +1,461 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { adjacentHexes, adjacentHexLabel, calculatePoints, calculateProduction, createTracker, emptyResources, ensureVillageIndexes, existingHexSuggestions, hexNeighbours, nextAvailableHexNumber, placementOrder, placementProgress, robberHexChoices, trackerReducer } from '../src/tracker.ts';
+
+const game = { randomized: false, players: [
+  { id: 'alice', name: 'Alice', colour: 'red' },
+  { id: 'bob', name: 'Bob', colour: 'blue' },
+  { id: 'charlie', name: 'Charlie', colour: 'white' },
+] };
+const wood = { id: 'hex-1', label: 'Forest', number: 6, resource: 'wood' };
+const wheat = { id: 'hex-2', label: 'Fields', number: 9, resource: 'wheat' };
+const moreWood = { id: 'hex-3', label: 'Other forest', number: 6, resource: 'wood' };
+
+test('visible hex labels are scoped to the building rather than the shared tile identifier', () => {
+  assert.equal(adjacentHexLabel(['hex-90', 'hex-12'], 'hex-12'), 'Hex 2');
+  assert.equal(adjacentHexLabel(['hex-12'], 'hex-12'), 'Hex 1');
+  assert.equal(adjacentHexLabel(['hex-90'], 'hex-12'), null);
+});
+
+test('a fresh village displays no hexes from previous villages, while editing shows only its own hexes', () => {
+  const state = preparedGame();
+  assert.equal(state.hexes.length, 3);
+  assert.deepEqual(adjacentHexes(state.hexes, []), []);
+  assert.deepEqual(adjacentHexes(state.hexes, state.buildings[1].hexIds).map((hex) => hex.id), [wood.id]);
+  assert.deepEqual(adjacentHexes(state.hexes, [wheat.id, wood.id]).map((hex) => hex.id), [wheat.id, wood.id]);
+});
+
+test('identical production tiles remain distinct suggestions identified by their neighbouring players', () => {
+  const first = { id: 'hex-1', label: 'Hex 1', number: 8, resource: 'sheep' };
+  const second = { ...first, id: 'hex-2', label: 'Hex 2' };
+  const other = { id: 'hex-3', label: 'Hex 3', number: 6, resource: 'wood' };
+  let state = addBuilding(playingTracker(game), 'alice', [first.id], [first]);
+  state = addBuilding(state, 'charlie', [first.id]);
+  state = addBuilding(state, 'bob', [second.id], [second]);
+  state = addBuilding(state, 'bob', [other.id], [other]);
+  const suggestions = existingHexSuggestions(state, [], 8, 'sheep');
+  assert.deepEqual(suggestions.map(({ hex }) => hex.id), [first.id, second.id]);
+  assert.deepEqual(suggestions[0].neighbours.map(({ player }) => player.colour), ['red', 'white']);
+  assert.equal(suggestions[0].neighbours[0].buildings.length, 1);
+  assert.deepEqual(suggestions[0].neighbours.flatMap(({ player, buildings }) => buildings.map(() => player.colour)), ['red', 'white']);
+  assert.deepEqual(suggestions[1].neighbours.map(({ player }) => player.colour), ['blue']);
+  assert.deepEqual(existingHexSuggestions(state, [first.id], 8, 'sheep').map(({ hex }) => hex.id), [second.id]);
+  assert.deepEqual(existingHexSuggestions(state, [], null, null).map(({ hex }) => hex.number), [6, 8, 8]);
+  const reused = addBuilding(state, 'bob', [first.id]);
+  assert.equal(reused.hexes.length, state.hexes.length);
+  assert.equal(calculateProduction(reused, 8).bob.sheep, 2);
+  const blocked = trackerReducer(reused, { type: 'robber', hexId: first.id, recordSeven: false });
+  assert.equal(calculateProduction(blocked, 8).bob.sheep, 1);
+  assert.equal(calculateProduction(blocked, 8).alice.sheep, 0);
+});
+
+test('three buildings fill a hex even for one player, while cities occupy only one corner', () => {
+  let state = addBuilding(playingTracker(game), 'alice', [wood.id], [wood]);
+  state = addBuilding(state, 'alice', [wood.id]);
+  assert.equal(existingHexSuggestions(state, [], 6, 'wood').length, 1);
+  state = trackerReducer(state, { type: 'buildingKind', id: state.buildings[0].id, kind: 'city' });
+  assert.equal(existingHexSuggestions(state, [], 6, 'wood').length, 1);
+  state = addBuilding(state, 'alice', [wood.id]);
+  assert.deepEqual(existingHexSuggestions(state, [], 6, 'wood'), []);
+  assert.deepEqual(hexNeighbours(state, wood.id).flatMap(({ player, buildings }) => buildings.map(() => player.colour)), ['red', 'red', 'red']);
+  assert.equal(addBuilding(state, 'bob', [wood.id]), state);
+  assert.deepEqual(robberHexChoices(state).map((hex) => hex.id), [wood.id]);
+  const own = state.buildings[0];
+  assert.equal(existingHexSuggestions(state, [], 6, 'wood', own.id).length, 1);
+  const removed = trackerReducer(state, { type: 'removeBuilding', id: own.id });
+  assert.equal(existingHexSuggestions(removed, [], 6, 'wood').length, 1);
+  assert.equal(addBuilding(removed, 'bob', [wood.id]).buildings.length, 3);
+});
+
+test('robber choices sort by number, keep distinct matching tiles, and include each shared tile once', () => {
+  const extra = { id: 'hex-4', label: 'Hex 4', number: 12, resource: 'ore' };
+  const lower = { id: 'hex-5', label: 'Hex 5', number: 4, resource: 'brick' };
+  const unused = { id: 'hex-6', label: 'Hex 6', number: 3, resource: 'sheep' };
+  const state = { ...preparedGame(), hexes: [extra, wheat, wood, moreWood, lower, unused],
+    buildings: [
+      { id: 'a', playerId: 'alice', kind: 'village', hexIds: [extra.id, wood.id, lower.id] },
+      { id: 'b', playerId: 'bob', kind: 'city', hexIds: [wood.id, wheat.id, moreWood.id] },
+    ] };
+  const before = structuredClone(state.hexes);
+  assert.deepEqual(robberHexChoices(state).map((hex) => hex.number), [4, 6, 6, 9, 12]);
+  assert.equal(robberHexChoices(state).filter((hex) => hex.id === wood.id).length, 1);
+  assert.deepEqual(robberHexChoices({ ...state, robberHexId: unused.id }).map((hex) => hex.number), [3, 4, 6, 6, 9, 12]);
+  assert.deepEqual(state.hexes, before);
+});
+
+test('removing a draft hex frees its number without colliding with remaining or saved hexes', () => {
+  const saved = [{ id: 'hex-1' }];
+  const draft = [{ id: 'hex-2' }, { id: 'hex-3' }];
+  assert.equal(nextAvailableHexNumber([...saved, ...draft], 2), 4);
+  assert.equal(nextAvailableHexNumber([...saved, ...draft.filter((hex) => hex.id !== 'hex-2')], 2), 2);
+  assert.equal(nextAvailableHexNumber(saved, 2), 2);
+  assert.equal(nextAvailableHexNumber([]), 1);
+});
+
+function playingTracker(game) {
+  const state = createTracker(game);
+  return { ...state, phase: 'playing', placementStep: state.players.length * 2 };
+}
+
+function addBuilding(state, playerId, hexIds, newHexes = []) {
+  return trackerReducer(state, { type: 'saveBuilding', id: null, playerId, hexIds, newHexes });
+}
+
+test('setup proceeds forward then backward, requiring exactly one village and road per placement', () => {
+  let state = createTracker(game);
+  const expected = ['alice', 'bob', 'charlie', 'charlie', 'bob', 'alice'];
+  assert.deepEqual(placementOrder(game.players), expected);
+  for (const playerId of expected) {
+    assert.equal(state.phase, 'placement');
+    assert.equal(state.players[state.turnIndex].id, playerId);
+    assert.equal(placementProgress(state).ready, false);
+    assert.equal(trackerReducer(state, { type: 'nextTurn' }), state);
+    assert.equal(trackerReducer(state, { type: 'roll', total: 6 }), state);
+    assert.equal(trackerReducer(state, { type: 'robber', hexId: null, recordSeven: true }), state);
+    const other = state.players.find((player) => player.id !== playerId).id;
+    assert.equal(addBuilding(state, other, []), state);
+    assert.equal(trackerReducer(state, { type: 'roads', playerId: other, amount: 1 }), state);
+    state = addBuilding(state, playerId, []);
+    assert.equal(placementProgress(state).villagePlaced, true);
+    assert.equal(trackerReducer(state, { type: 'nextTurn' }), state);
+    assert.equal(addBuilding(state, playerId, []), state);
+    const village = state.buildings.at(-1);
+    assert.equal(trackerReducer(state, { type: 'buildingKind', id: village.id, kind: 'city' }), state);
+    state = trackerReducer(state, { type: 'roads', playerId, amount: 1 });
+    assert.equal(placementProgress(state).ready, true);
+    assert.equal(trackerReducer(state, { type: 'roads', playerId, amount: 1 }), state);
+    state = trackerReducer(state, { type: 'nextTurn' });
+  }
+  assert.equal(state.phase, 'playing');
+  assert.equal(state.turnIndex, 0);
+  assert.equal(state.turnNumber, 1);
+  assert.equal(state.placementStep, 6);
+  for (const player of game.players) {
+    assert.equal(state.roads[player.id], 2);
+    assert.equal(state.buildings.filter((building) => building.playerId === player.id).length, 2);
+    assert.equal(calculatePoints(state)[player.id].total, 2);
+  }
+  state = trackerReducer(state, { type: 'roll', total: 6 });
+  assert.equal(state.rolls[0].playerId, 'alice');
+  for (const playerId of ['alice', 'bob', 'charlie', 'alice', 'bob']) {
+    assert.equal(state.players[state.turnIndex].id, playerId);
+    state = trackerReducer(state, { type: 'nextTurn' });
+  }
+  assert.deepEqual(state.players.map((player) => player.id), game.players.map((player) => player.id));
+});
+
+test('six-player setup gives the last player consecutive placements and finishes with the first player', () => {
+  const players = ['red', 'blue', 'white', 'orange', 'green', 'brown'].map((colour, index) => ({ id: 'p' + index, name: 'Player ' + index, colour }));
+  let state = createTracker({ players, randomized: true });
+  const expected = ['p0', 'p1', 'p2', 'p3', 'p4', 'p5', 'p5', 'p4', 'p3', 'p2', 'p1', 'p0'];
+  assert.deepEqual(placementOrder(players), expected);
+  for (const playerId of expected) {
+    assert.equal(state.players[state.turnIndex].id, playerId);
+    state = addBuilding(state, playerId, []);
+    state = trackerReducer(state, { type: 'roads', playerId, amount: 1 });
+    state = trackerReducer(state, { type: 'nextTurn' });
+  }
+  assert.equal(state.phase, 'playing');
+  assert.equal(state.players[state.turnIndex].id, 'p0');
+});
+
+test('correcting a placement makes it incomplete until the missing piece is restored', () => {
+  let state = addBuilding(createTracker(game), 'alice', []);
+  state = trackerReducer(state, { type: 'roads', playerId: 'alice', amount: 1 });
+  assert.equal(placementProgress(state).ready, true);
+  state = trackerReducer(state, { type: 'removeBuilding', id: state.buildings[0].id });
+  assert.equal(placementProgress(state).ready, false);
+  assert.equal(trackerReducer(state, { type: 'nextTurn' }), state);
+  state = addBuilding(state, 'alice', []);
+  assert.equal(placementProgress(state).ready, true);
+});
+
+function preparedGame() {
+  let state = addBuilding(playingTracker(game), 'alice', [wood.id, wheat.id, moreWood.id], [wood, wheat, moreWood]);
+  state = addBuilding(state, 'bob', [wood.id]);
+  state = trackerReducer(state, { type: 'buildingKind', id: state.buildings[1].id, kind: 'city' });
+  return state;
+}
+
+test('village and city points follow building changes without double-counting upgrades', () => {
+  let state = addBuilding(playingTracker(game), 'alice', []);
+  state = addBuilding(state, 'alice', []);
+  assert.equal(calculatePoints(state).alice.total, 2);
+  assert.equal(calculatePoints(state).bob.total, 0);
+  const id = state.buildings[0].id;
+  state = trackerReducer(state, { type: 'buildingKind', id, kind: 'city' });
+  assert.deepEqual(calculatePoints(state).alice, { villagePoints: 1, cityPoints: 2, longestRoadPoints: 0, total: 3 });
+  state = trackerReducer(state, { type: 'buildingKind', id, kind: 'village' });
+  assert.equal(calculatePoints(state).alice.total, 2);
+  state = trackerReducer(state, { type: 'removeBuilding', id });
+  assert.equal(calculatePoints(state).alice.total, 1);
+});
+
+test('Longest Road contributes exactly two points to its eligible holder', () => {
+  let state = preparedGame();
+  state = trackerReducer(state, { type: 'roads', playerId: 'alice', amount: 4 });
+  assert.equal(calculatePoints(state).alice.longestRoadPoints, 0);
+  assert.equal(trackerReducer(state, { type: 'longestRoad', playerId: 'alice' }), state);
+  state = trackerReducer(state, { type: 'roads', playerId: 'alice', amount: 1 });
+  assert.equal(calculatePoints(state).alice.longestRoadPoints, 0);
+  state = trackerReducer(state, { type: 'longestRoad', playerId: 'alice' });
+  assert.equal(calculatePoints(state).alice.longestRoadPoints, 2);
+  assert.equal(calculatePoints(state).alice.total, 3);
+  assert.equal(calculatePoints(state).bob.longestRoadPoints, 0);
+  state = trackerReducer(state, { type: 'roads', playerId: 'alice', amount: -1 });
+  assert.equal(calculatePoints(state).alice.longestRoadPoints, 0);
+  assert.equal(state.longestRoadPlayerId, null);
+  state = trackerReducer(state, { type: 'roads', playerId: 'alice', amount: 1 });
+  assert.equal(calculatePoints(state).alice.longestRoadPoints, 0);
+});
+
+test('manually marking Longest Road transfers its bonus to just one holder', () => {
+  let state = preparedGame();
+  state = trackerReducer(state, { type: 'roads', playerId: 'alice', amount: 7 });
+  state = trackerReducer(state, { type: 'roads', playerId: 'bob', amount: 5 });
+  state = trackerReducer(state, { type: 'longestRoad', playerId: 'alice' });
+  assert.equal(calculatePoints(state).alice.total, 3);
+  state = trackerReducer(state, { type: 'longestRoad', playerId: 'bob' });
+  assert.equal(calculatePoints(state).alice.total, 1);
+  assert.equal(calculatePoints(state).bob.total, 4);
+  assert.equal(state.longestRoadPlayerId, 'bob');
+  assert.equal(trackerReducer(state, { type: 'longestRoad', playerId: 'missing' }), state);
+  state = trackerReducer(state, { type: 'longestRoad', playerId: null });
+  assert.equal(calculatePoints(state).bob.total, 2);
+  assert.equal(state.longestRoadPlayerId, null);
+});
+
+test('a roll awards resources from every matching village and city, including repeated numbers', () => {
+  const state = preparedGame();
+  const six = calculateProduction(state, 6);
+  assert.deepEqual(six.alice, { ...emptyResources(), wood: 2 });
+  assert.deepEqual(six.bob, { ...emptyResources(), wood: 2 });
+  assert.deepEqual(six.charlie, emptyResources());
+  const nine = calculateProduction(state, 9);
+  assert.equal(nine.alice.wheat, 1);
+  assert.equal(nine.bob.wheat, 0);
+  assert.deepEqual(calculateProduction(state, 12).alice, emptyResources());
+});
+
+test('upgrading preserves the building identity and adjacent tiles and doubles its production', () => {
+  let state = preparedGame();
+  const before = structuredClone(state.buildings[0]);
+  state = trackerReducer(state, { type: 'buildingKind', id: before.id, kind: 'city' });
+  assert.deepEqual(state.buildings[0], { ...before, kind: 'city' });
+  assert.equal(calculateProduction(state, 6).alice.wood, 4);
+  state = trackerReducer(state, { type: 'buildingKind', id: before.id, kind: 'village' });
+  assert.equal(calculateProduction(state, 6).alice.wood, 2);
+});
+
+test('a shared robber hex blocks all adjacent players, while another matching hex still produces', () => {
+  let state = preparedGame();
+  state = trackerReducer(state, { type: 'robber', hexId: wood.id, recordSeven: false });
+  assert.equal(state.rolls.length, 0);
+  const production = calculateProduction(state, 6);
+  assert.equal(production.alice.wood, 1);
+  assert.equal(production.bob.wood, 0);
+  state = trackerReducer(state, { type: 'robber', hexId: null, recordSeven: false });
+  assert.equal(calculateProduction(state, 6).bob.wood, 2);
+});
+
+test('villages allow zero to three tiles and reject missing hexes or more than three', () => {
+  const initial = playingTracker(game);
+  assert.equal(addBuilding(initial, 'alice', []).buildings.length, 1);
+  assert.equal(addBuilding(initial, 'alice', [wood.id], [wood]).buildings.length, 1);
+  assert.equal(addBuilding(initial, 'alice', ['missing']), initial);
+  assert.equal(addBuilding(initial, 'alice', ['a', 'b', 'c', 'd']), initial);
+  const state = addBuilding(initial, 'alice', [wood.id, wood.id], [wood]);
+  assert.deepEqual(state.buildings[0].hexIds, [wood.id]);
+  assert.equal(calculateProduction(state, 6).alice.wood, 1);
+  assert.equal(addBuilding(initial, 'alice', [wood.id], [{ ...wood, number: 7 }]), initial);
+  assert.equal(addBuilding(initial, 'alice', [wood.id], [{ ...wood, resource: 'gold' }]), initial);
+});
+
+test('editing a city changes its tiles while preserving its label, owner, and kind', () => {
+  const before = preparedGame();
+  const city = before.buildings[1];
+  const after = trackerReducer(before, { type: 'saveBuilding', id: city.id, playerId: city.playerId, hexIds: [wheat.id], newHexes: [] });
+  assert.deepEqual(after.buildings[1], { ...city, hexIds: [wheat.id] });
+  assert.equal(calculateProduction(after, 6).bob.wood, 0);
+  assert.equal(calculateProduction(after, 9).bob.wheat, 2);
+  assert.equal(trackerReducer(before, { type: 'saveBuilding', id: city.id, playerId: 'alice', hexIds: [], newHexes: [] }), before);
+});
+
+test('new villages use automatic labels and do not inherit the previous village’s tiles', () => {
+  let state = addBuilding(playingTracker(game), 'alice', [wood.id], [wood]);
+  state = addBuilding(state, 'alice', []);
+  assert.equal(state.buildings[0].label, 'Village 1');
+  assert.equal(state.buildings[1].label, 'Village 2');
+  assert.deepEqual(state.buildings[1].hexIds, []);
+  assert.equal(state.hexes[0].label, 'Hex 1');
+  assert.deepEqual(state.buildings[0].hexIds, [wood.id]);
+});
+
+test('each player has independent village numbering that survives upgrades and removals', () => {
+  let state = addBuilding(playingTracker(game), 'alice', []);
+  state = addBuilding(state, 'bob', []);
+  state = addBuilding(state, 'alice', []);
+  state = addBuilding(state, 'bob', []);
+  assert.deepEqual(state.buildings.map((building) => building.label), ['Village 1', 'Village 1', 'Village 2', 'Village 2']);
+  assert.equal(new Set(state.buildings.map((building) => building.id)).size, 4);
+  const aliceFirst = state.buildings[0].id;
+  state = trackerReducer(state, { type: 'buildingKind', id: aliceFirst, kind: 'city' });
+  assert.equal(state.buildings[0].label, 'Village 1');
+  state = trackerReducer(state, { type: 'removeBuilding', id: aliceFirst });
+  state = addBuilding(state, 'alice', []);
+  assert.equal(state.buildings.at(-1).label, 'Village 3');
+  assert.equal(state.buildings.find((building) => building.playerId === 'bob').label, 'Village 1');
+});
+
+test('an already running game receives player-scoped labels without losing tracker data', () => {
+  const original = preparedGame();
+  const legacy = { ...original, buildings: original.buildings.map((building, index) => ({ ...building, label: 'Village ' + (index + 1) })) };
+  delete legacy.nextVillageIndex;
+  const migrated = ensureVillageIndexes(legacy);
+  assert.deepEqual(migrated.buildings.map((building) => building.label), ['Village 1', 'Village 1']);
+  assert.deepEqual(migrated.buildings.map(({ label: _label, ...building }) => building), original.buildings.map(({ label: _label, ...building }) => building));
+  assert.equal(migrated.hexes, original.hexes);
+  assert.equal(migrated.roads, original.roads);
+  assert.equal(addBuilding(migrated, 'bob', []).buildings.at(-1).label, 'Village 2');
+  assert.equal(ensureVillageIndexes(migrated), migrated);
+});
+
+test('an existing game without phase metadata stays in normal play at its current turn', () => {
+  const state = { ...preparedGame(), turnIndex: 1, turnNumber: 7 };
+  delete state.phase; delete state.placementStep;
+  const migrated = ensureVillageIndexes(state);
+  assert.equal(migrated.phase, 'playing');
+  assert.equal(migrated.turnIndex, 1);
+  assert.equal(migrated.turnNumber, 7);
+  assert.equal(migrated.buildings, state.buildings);
+});
+
+test('editing an adjacent shared hex updates future production for every owner and preserves old rolls', () => {
+  const before = trackerReducer(preparedGame(), { type: 'roll', total: 6 });
+  const result = structuredClone(before.rolls[0]);
+  const after = trackerReducer(before, {
+    type: 'saveBuilding', id: before.buildings[0].id, playerId: 'alice',
+    hexIds: before.buildings[0].hexIds, newHexes: [],
+    updatedHexes: [{ ...wood, number: 8, resource: 'brick' }],
+  });
+  assert.equal(calculateProduction(after, 8).alice.brick, 1);
+  assert.equal(calculateProduction(after, 8).bob.brick, 2);
+  assert.equal(calculateProduction(after, 6).alice.wood, 1);
+  assert.equal(calculateProduction(after, 6).bob.wood, 0);
+  assert.equal(after.hexes[0].id, wood.id);
+  assert.equal(after.hexes[0].label, before.hexes[0].label);
+  assert.deepEqual(after.rolls[0], result);
+  assert.equal(before.hexes[0].number, 6);
+  const removed = trackerReducer(after, {
+    type: 'saveBuilding', id: after.buildings[0].id, playerId: 'alice',
+    hexIds: after.buildings[0].hexIds.filter((id) => id !== wood.id), newHexes: [],
+  });
+  assert.equal(calculateProduction(removed, 8).alice.brick, 0);
+  assert.equal(calculateProduction(removed, 8).bob.brick, 2);
+});
+
+test('invalid shared hex edits leave the saved village and hex registry unchanged', () => {
+  const state = preparedGame();
+  const action = { type: 'saveBuilding', id: state.buildings[0].id, playerId: 'alice',
+    hexIds: state.buildings[0].hexIds, newHexes: [] };
+  for (const hex of [{ ...wood, number: 7 }, { ...wood, resource: 'gold' }, { ...wood, id: 'missing' }]) {
+    assert.equal(trackerReducer(state, { ...action, updatedHexes: [hex] }), state);
+  }
+});
+
+test('road counts belong to individual players and never go below zero', () => {
+  let state = playingTracker(game);
+  state = trackerReducer(state, { type: 'roads', playerId: 'alice', amount: 1 });
+  state = trackerReducer(state, { type: 'roads', playerId: 'alice', amount: 1 });
+  assert.equal(state.roads.alice, 2);
+  assert.equal(state.roads.bob, 0);
+  state = trackerReducer(state, { type: 'roads', playerId: 'alice', amount: -1 });
+  assert.equal(state.roads.alice, 1);
+  state = trackerReducer(state, { type: 'roads', playerId: 'bob', amount: -1 });
+  assert.equal(state.roads.bob, 0);
+});
+
+test('consecutive identical rolls are distinct and undo restores the previous result', () => {
+  let state = preparedGame();
+  state = trackerReducer(state, { type: 'roll', total: 6 });
+  const first = structuredClone(state.rolls[0]);
+  state = trackerReducer(state, { type: 'roll', total: 6 });
+  assert.equal(state.rolls.length, 2);
+  assert.notEqual(state.rolls[0].id, state.rolls[1].id);
+  assert.deepEqual(state.rolls[1].production, first.production);
+  assert.equal(state.turnIndex, 0);
+  state = trackerReducer(state, { type: 'undoRoll' });
+  assert.deepEqual(state.rolls, [first]);
+  assert.equal(state.buildings.length, 2);
+  state = trackerReducer(state, { type: 'undoRoll' });
+  assert.equal(state.rolls.length, 0);
+  assert.equal(trackerReducer(state, { type: 'undoRoll' }), state);
+  for (const total of [1, 13, 6.5, NaN]) assert.equal(trackerReducer(state, { type: 'roll', total }), state);
+});
+
+test('later edits and robber moves cannot rewrite resource results from an earlier roll', () => {
+  let state = trackerReducer(preparedGame(), { type: 'roll', total: 6 });
+  const result = structuredClone(state.rolls[0].production);
+  state = trackerReducer(state, { type: 'buildingKind', id: state.buildings[0].id, kind: 'city' });
+  state = trackerReducer(state, { type: 'removeBuilding', id: state.buildings[1].id });
+  state = trackerReducer(state, { type: 'robber', hexId: moreWood.id, recordSeven: false });
+  assert.deepEqual(state.rolls[0].production, result);
+  assert.equal(calculateProduction(state, 6).alice.wood, 2);
+  assert.equal(calculateProduction(state, 6).bob.wood, 0);
+});
+
+test('a 7 produces nothing, moves the robber, and undo restores its previous placement', () => {
+  let state = preparedGame();
+  state = trackerReducer(state, { type: 'robber', hexId: wheat.id, recordSeven: false });
+  state = trackerReducer(state, { type: 'robber', hexId: wood.id, recordSeven: true });
+  assert.equal(state.rolls[0].total, 7);
+  assert.equal(state.robberHexId, wood.id);
+  for (const counts of Object.values(state.rolls[0].production)) assert.deepEqual(counts, emptyResources());
+  state = trackerReducer(state, { type: 'undoRoll' });
+  assert.equal(state.robberHexId, wheat.id);
+  assert.equal(state.rolls.length, 0);
+});
+
+test('the robber can add and select an unentered hex, which stays available and can be reused by a village', () => {
+  const hex = { id: 'hex-1', label: 'Hex 1', number: 8, resource: 'sheep' };
+  for (const recordSeven of [false, true]) {
+    let state = trackerReducer(playingTracker(game), { type: 'robber', hexId: hex.id, recordSeven, newHexes: [hex] });
+    assert.equal(state.robberHexId, hex.id);
+    assert.equal(state.hexes.length, 1);
+    assert.equal(state.nextHexId, 2);
+    assert.equal(state.rolls.length, recordSeven ? 1 : 0);
+    state = trackerReducer(state, { type: 'robber', hexId: null, recordSeven: false });
+    assert.deepEqual(robberHexChoices(state).map((item) => item.id), [hex.id]);
+    state = addBuilding(state, 'alice', [hex.id]);
+    assert.equal(state.hexes.length, 1);
+    assert.equal(calculateProduction(state, 8).alice.sheep, 1);
+    state = trackerReducer(state, { type: 'robber', hexId: hex.id, recordSeven: false });
+    assert.equal(calculateProduction(state, 8).alice.sheep, 0);
+  }
+});
+
+test('invalid robber hex additions leave the registry, robber, and roll history unchanged', () => {
+  const state = preparedGame();
+  const hex = { id: 'hex-4', label: 'Hex 4', number: 8, resource: 'sheep' };
+  const action = { type: 'robber', hexId: hex.id, recordSeven: true };
+  for (const invalid of [{ ...hex, number: 7 }, { ...hex, resource: 'gold' }, { ...hex, id: wood.id }]) {
+    assert.equal(trackerReducer(state, { ...action, newHexes: [invalid] }), state);
+  }
+  assert.equal(trackerReducer(state, { ...action, hexId: 'missing', newHexes: [hex] }), state);
+});
+
+test('undoing a 7 preserves a subsequent independent knight move', () => {
+  let state = trackerReducer(preparedGame(), { type: 'robber', hexId: wood.id, recordSeven: true });
+  state = trackerReducer(state, { type: 'robber', hexId: wheat.id, recordSeven: false });
+  state = trackerReducer(state, { type: 'undoRoll' });
+  assert.equal(state.robberHexId, wheat.id);
+});
+
+test('turns advance explicitly through the established player order and wrap around', () => {
+  let state = playingTracker(game);
+  for (let turn = 1; turn <= 4; turn++) {
+    assert.equal(state.turnNumber, turn);
+    assert.equal(state.players[state.turnIndex].id, ['alice', 'bob', 'charlie', 'alice'][turn - 1]);
+    state = trackerReducer(state, { type: 'nextTurn' });
+  }
+});

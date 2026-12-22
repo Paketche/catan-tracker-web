@@ -1,0 +1,59 @@
+# Catan Tracker Web
+
+A React, Vite, and TypeScript web app for playing Catan with an iPad in landscape.
+The native project is preserved separately in ../catan-tracker.
+
+## Run locally
+
+Use Node.js 22.12 or newer.
+
+~~~sh
+npm install
+npm run dev -- --host 0.0.0.0
+~~~
+
+Open http://localhost:5173/catan-tracker-web/ on your computer. On an iPad on the
+same Wi-Fi, replace localhost with your computer's local IP address. Portrait
+screens show a prompt to rotate the device.
+
+## Features
+
+- Lobby for 3–6 named players, coloured avatars, a colour picker, touch and keyboard
+  drag reordering, and a choice of list order or a one-time random shuffle.
+- Initial placement in forward/reverse order, with one village and road per turn,
+  a setup checklist, and a display of the remaining placements.
+- Player road counts, villages, city upgrades, and up to three adjacent production
+  tiles per building. Building names are numbered separately for each player.
+- Shared-hex suggestions with neighbouring player avatars, one per building.
+  Hexes with three neighbouring buildings cannot accept a fourth.
+- Per-roll resource production, robber blocking, adding previously unentered
+  robber tiles, undo, and fixed player turn order.
+- Points: villages 1, cities 2, and a manually marked Longest Road bonus of 2 with
+  a minimum of five roads.
+
+Lobby and game state are saved locally in this browser. They are not synchronized
+between devices. Players' hands are not recorded.
+
+See [REQUIREMENTS.md](REQUIREMENTS.md) for the full requirements.
+
+## Verification
+
+~~~sh
+npm test
+npm run lint
+npm run build
+~~~
+
+## GitHub Pages
+
+The included .github/workflows/pages.yml builds and deploys the app whenever main
+is pushed. In the destination repository, choose Settings → Pages → Source →
+GitHub Actions. No backend is required.
+
+The workflow automatically sets the base path to the repository name. For a
+manual build, the default base path is /catan-tracker-web/; set BASE_PATH to
+another repository path if needed.
+
+GitHub publication requires signing in to github.com. The intended separate web
+repository is Paketche/catan-tracker-web; the native repository is
+https://github.com/Paketche/catan-tracker-rn.

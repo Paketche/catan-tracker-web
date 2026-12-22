@@ -1,0 +1,176 @@
+# Catan Tracker requirements
+
+This document records the requirements discussed so far. Each item has an ID
+so it can be referenced when requesting a change. Confirmed requirements describe
+the intended app; they do not indicate that a feature has been implemented.
+
+## 1. Platform
+
+| ID | Confirmed requirement |
+| --- | --- |
+| P1 | Build an app for tracking Catan games. |
+| P2 | The app will be used on an iPad. |
+| P3 | Build a web app using React, Vite, and TypeScript, in a separate project from the native version. |
+| P4 | The app must be used only in landscape orientation on iPad. |
+| P5 | Represent players with coloured avatars instead of plain colour boxes. |
+| P6 | Host the web app on GitHub Pages. |
+
+## 2. Game setup
+
+| ID | Confirmed requirement |
+| --- | --- |
+| G1 | Provide a way to start a new game. |
+| G2 | Allow players to be added during game setup. |
+| G3 | Support 3–6 players per game. Two-player mode is not needed. |
+| G4 | Each player must have a name. |
+| G5 | Each player must have a colour. |
+| G6 | Before starting the game, provide a switch to choose between using the player list order and having the app randomize the turn order. |
+| G7 | When player list order is selected, turns follow the order of players shown in the app's setup list. |
+| G8 | When randomized order is selected, the app shuffles the players to establish the game's turn order. |
+| G9 | Tapping the colour beside a player's name opens a colour selection dialog. Do not show the full colour picker inside each lobby player card. |
+| G10 | Reorder lobby players by dragging and dropping them. Do not show Move up or Move down buttons. |
+| G11 | Display the remove-player control as an × button. |
+| G12 | Tapping the drag handle or holding it without moving must leave the player order unchanged. Reordering requires dragging to a different position. |
+| G13 | Hide Add player while the on-screen keyboard is open, and show it again when the keyboard closes. |
+| G14 | Hide Add player when six players are present; do not replace it with a spots-filled message. |
+
+### Opening placement phase
+
+| ID | Confirmed requirement |
+| --- | --- |
+| T1 | Start each new game with a setup phase. Each player places one village and one road on each of two placement turns. |
+| T2 | Take the first placement pass in the established order, then reverse it for the second pass, e.g. G → K → M → M → K → G. |
+| T3 | After setup, start rolling with the first player and keep the original order for normal turns, e.g. G → K → M → G. |
+| T4 | Clearly display that the game is in the setup phase. |
+| T5 | Allow rolling only after the placement phase is complete. |
+| T6 | Show setup progress in the placement order. The current implementation lists only remaining placements and highlights the current player. |
+
+## 3. In-game layout
+
+| ID | Confirmed requirement |
+| --- | --- |
+| L1 | Use the right third of the landscape screen for the player list and roll number pad. |
+| L2 | The roll number pad contains 2–12, excluding 7. |
+| L3 | Use the left two thirds for managing roads, villages, and cities. |
+| L4 | The app does not model or display a board map. |
+
+## 4. Roads, villages, and cities
+
+| ID | Confirmed requirement |
+| --- | --- |
+| B1 | Provide a way to add roads and track each player's road count. |
+| B2 | Provide a way to add villages belonging to players. |
+| B3 | Display up to three adjacent production numbers underneath each village. |
+| B4 | Provide a way to distinguish individual villages without a map. The identification method is still to be chosen. |
+| B5 | Allow villages to be upgraded to cities. |
+| B6 | Do not offer custom names for villages or hexes. Use automatic numbered labels to distinguish them. |
+| B7 | Opening Add village must start a fresh dialog without retaining the previous draft. Each new hex form starts without a selected production number or resource. Editing a building loads its saved adjacent tiles. |
+| B8 | Show the resource colour alongside the number and resource name in the Add village dialog's hex choices. |
+| B9 | Place a + / Add hex tile next to the existing hex choices, matching their size, instead of a full-width Create a new hex button. |
+| B10 | Show hexes once in the village dialog, with selection indicated on the tiles. Remove the separate Adjacent tiles section. |
+| B11 | Tapping a hex already added as adjacent opens editing controls for its number and resource, with an option to remove it from the village. |
+| B12 | Removing a newly created hex from the current village draft frees its number for the next new hex. Existing saved hex identifiers stay stable. |
+| B13 | Hide Add hex when three hexes are selected, and show the selected count in the heading as Adjacent hexes · n/3. |
+| B14 | Make all resource selection buttons the same width and height. |
+| B15 | Scope visible hex labels to each village or city: its adjacent hexes are Hex 1, Hex 2, and Hex 3. Shared physical tiles keep their internal identity. |
+| B16 | The village dialog's Adjacent hexes section shows only that village's selected hexes. A new village starts at 0/3 with no previous village's tiles or open hex editor. |
+| B17 | Scope village numbering to each player: every player's first village is Village 1, followed by Village 2, etc. |
+| B18 | When adding a hex, suggest existing hexes for reuse and show the colours of players whose buildings touch each one. Distinct tiles with identical numbers and resources must remain distinguishable. |
+| B19 | Existing-hex suggestions use a larger resource marker and smaller coloured player avatars. Show one avatar per neighbouring village or city, including repeats when one player has multiple buildings. Omit player and building names. |
+| B20 | Place neighbouring player-colour markers at the bottom right of existing-hex suggestions and display production numbers in bold. |
+| B21 | A hex can have at most three neighbouring villages/cities. Do not suggest a full hex when adding a village. Each city occupies one corner, and multiple buildings from the same player count separately. |
+| B22 | Visually separate existing-hex suggestions from the Add hex form in the village dialog. |
+| B23 | All hex tiles use the same width and height throughout the app, including building cards, village and robber dialogs, Add hex, and the desert option. |
+| B24 | Show neighbouring player avatars on the hexes displayed in village/city cards, at the bottom right, one per building touching that hex. |
+
+## 5. Points
+
+| ID | Confirmed requirement |
+| --- | --- |
+| Q1 | Track and display each player's point total. |
+| Q2 | Each village is worth 1 point. |
+| Q3 | Each city is worth 2 points. Upgrading a village replaces its 1 point with 2. |
+| Q4 | Longest Road is worth 2 points and requires at least 5 roads. |
+| Q5 | Provide a button to mark the Longest Road holder manually. |
+
+## 6. Roll entry and resource production
+
+| ID | Confirmed requirement |
+| --- | --- |
+| R1 | Players roll physical dice; the user records the result by tapping the number pad. |
+| R2 | For each entered roll, determine the resources each player receives from their villages and cities. |
+| R3 | Do not record players' hands or maintain current resource inventories. Resource production from a roll does not represent a player's current hand. |
+| R4 | The robber dialog suggests entered building hexes, sorted by production number ascending. Show the number, resource name, and resource colour; omit hex names. |
+| R5 | Use the same tile cards in the robber dialog as the existing-hex suggestions in Add village: bold numbers, larger resource markers, and smaller player-colour markers at the bottom right, one per neighbouring building. |
+| R6 | Put an Add hex tile at the end of the robber's hex choices, using the same number/resource controls and Add/Cancel actions as the village dialog. |
+
+## 7. Proposed details to review
+
+These suggestions were introduced during discussion and have not been explicitly
+confirmed by the user.
+
+| ID | Proposal |
+| --- | --- |
+| S1 | Require each player to have a unique colour within a game. |
+| S2 | Offer red, blue, white, orange, green, and brown as player colours. |
+| S3 | Allow player names and colours to be edited before starting. |
+| S4 | Allow players to be removed before starting. |
+| S5 | Enable Start Game only when 3–6 players have names and colours. |
+| S6 | Show each player in a large card with a name field; colour selection follows the confirmed dialog requirement G9. |
+| S7 | Use large, comfortable touch targets. |
+| S8 | Superseded by P4: landscape-only orientation is now a confirmed requirement. |
+| S9 | Keep the interface easy to use during a game. |
+| S10 | Select a player from the right-side list to manage their roads and buildings on the left. |
+| S11 | Give each village a stable automatic label, such as Village 1, and preserve its identity when upgraded to a city. The optional custom-name suggestion is superseded by B6. |
+| S12 | Record each village's adjacent productive hexes as up to three number/resource pairs, e.g. 6 wood, 9 wheat, 4 brick. Allow the same number in multiple slots because different hexes can share a number. |
+| S13 | Display the number/resource pairs as chips underneath each building card. Coastal or desert-adjacent buildings can have fewer than three productive slots. |
+| S14 | For every matching unblocked adjacent hex, award one resource for a village and two for a city; show a per-player summary after each roll. |
+| S15 | Provide Undo Last Roll to correct accidental entries. Consecutive identical rolls must still be allowed. |
+| S16 | Provide a separate robber action outside the number pad to handle rolls of 7 and robber moves caused by knights. |
+| S17 | Identify a shared hex once and reuse it across buildings, so moving the robber blocks production for every building touching that hex. |
+
+## 8. Decisions still to make
+
+- Decide whether to show cumulative resources produced in addition to production per roll. Current hands and resource inventories are excluded by R3.
+- Whether to track road connectivity. Longest Road ownership is marked manually under Q5.
+
+The current implementation uses automatic numbered village and hex labels
+to distinguish buildings and tiles. Turns advance manually
+with Next turn; entering a roll or selecting a player does not advance the turn.
+These implementation choices can be revisited.
+
+## 9. Implementation status
+
+- The React/Vite web project and game lobby are implemented. GitHub Pages deployment is configured through GitHub Actions.
+- The UI is designed for landscape on iPad; portrait tablet screens show a rotation prompt.
+- The lobby supports 3–6 players, editable names, six unique colours, adding and removing players, and dragging players to reorder the list. It starts with three unnamed players and colours already assigned.
+- Hold a player's drag handle to reorder. The list supports scrolling while dragging, and the turn order preview updates on drop. Screen-reader adjustment actions also support reordering.
+- Drag handles use a 350 ms hold delay. A drop changes order only after movement of at least 12 points; completed gestures clear their animation state to prevent later taps from reusing a previous drop.
+- Each player card has an × button to remove that player; removal is disabled when only three players remain.
+- Add player is hidden while the on-screen keyboard is open or when six players are present.
+- Selecting an occupied colour swaps colours with its current owner, allowing colour changes even when all six colours are in use.
+- The colour beside each name opens a dialog. Choosing a colour applies it immediately and closes the dialog. Cancel or tapping the backdrop closes it without changing colours.
+- The turn order switch defaults to list order. Randomized mode shuffles once when Start Game is pressed.
+- Start Game requires a valid lobby and opens the game tracker in the established turn order.
+- New games open in Setup phase. The header shows the active player and placement count; a checklist shows the village and road, the setup round, and the remaining snake-order placements with the current player highlighted. Only the active player can enter pieces, with one village and road allowed per placement.
+- Next placement requires both pieces. The last placement uses Start rolling, which switches to Playing with the first player. Normal turns keep the original order. Rolling, robber moves, and city upgrades are unavailable during setup.
+- Games already running before setup support was added continue in Playing without being sent back through placement.
+- Lobby and game state are saved in this browser's local storage. They remain on this device and are not synchronized across devices.
+- The tracker uses the right third for players and the roll pad, and the left two thirds for roads, buildings, and the latest roll summary.
+- Selecting a player opens their road counter and buildings. Roads can be added or removed without going below zero.
+- Point totals appear beside each player: 1 per village, 2 per city, and 2 for the manually marked Longest Road holder. Scores update with building changes.
+- The roads panel has Mark Longest Road, enabled at five roads. Marking another player transfers the bonus. Remove Longest Road clears it, and dropping below five roads clears it automatically.
+- Villages can be added, edited, removed, and upgraded to cities. Cities can be changed back to villages to correct entries. Automatic building labels remain stable when upgraded. Custom village and hex name inputs are removed.
+- Village indexes are maintained separately for each player. Existing games using global labels are updated without clearing game data. Editing, upgrading, or removing a building does not renumber the remaining buildings.
+- Each building has zero to three distinct adjacent productive hexes, displayed as number/resource chips. Hexes have shared labels and can be reused across players' buildings. Different hexes may have the same number and resource. New hexes are saved with the building; cancelling the editor discards new hexes.
+- Every opening of the building editor starts a new draft. New villages start with no selected tiles; editing a building starts with its saved tiles. New hex forms clear their number and resource selections.
+- Adjacent hexes displays only the current village's selected tiles. Add hex directly suggests saved tiles, filtered by the selected number and resource. Each suggestion shows a larger resource marker and one smaller player-colour marker per neighbouring building, without player or building names. Matching number/resource pairs do not merge distinct physical tiles; selecting a suggestion reuses its identity.
+- Hexes with three neighbouring buildings are excluded from new-village suggestions. The save action also prevents a fourth assignment. Cities count as one building; editing an existing building keeps its current hex available. Full hexes remain valid robber targets.
+- Tapping an added adjacent hex loads its number and resource into an editor. Save hex stages its changes; Remove from village removes its assignment to this building. Saving the village applies the draft; cancelling discards it. Changes to shared hexes apply to every building using that hex, while removal affects only the edited village.
+- Each roll computes every player's production: one resource per matching unblocked hex for a village, two for a city. Previous results remain unchanged when buildings are later edited. Players' hands are not tracked.
+- Undo roll restores the previous recorded result. Consecutive identical rolls are allowed.
+- The separate 7 / Move robber action records a 7 or moves after a knight. Its hex choices are sorted by number and display resource names and colours without hex names. A blocked hex suppresses production for all adjacent buildings. Desert / no productive tile blocks nothing. Undoing a 7 also restores the previous robber placement unless it was independently moved afterward.
+- The robber dialog can add a previously unentered productive hex. Adding selects it in the draft; Record or Move robber saves the new tiles and placement. Cancelling discards the new tiles. Added tiles remain available for future moves and for reuse by buildings.
+- Player indicators use coloured avatars throughout the lobby, player lists, production summaries, and hex choices. Hex choices show one small avatar per neighbouring building at the bottom right.
+- Next turn advances through the established player order. Selecting a player to edit their buildings is independent of the current turn.
+- End game asks for confirmation before clearing the tracker and returning to the configured lobby.
