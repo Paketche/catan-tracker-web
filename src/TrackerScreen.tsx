@@ -86,7 +86,7 @@ export function TrackerScreen({ state, dispatch, onExit }: { state: TrackerState
     </div></section>{placing ? <section className="panel"><h2>Setup phase</h2><p>Rolling starts after everyone places two villages and two roads.</p></section>
       : <><section className="panel"><h2>Record a roll</h2><div className="number-pad">{ROLL_NUMBERS.map((number) => <button key={number} aria-label={'Record dice roll ' + number} aria-pressed={last?.total === number} onClick={() => dispatch({ type: 'roll', total: number })}>{number}</button>)}</div>
       </section><section className="panel robber-panel" aria-label="Robber">
-        <div className="robber-details"><h2 className="robber-title"><RobberIcon />Robber</h2>{blocked ? <HexCard hex={blocked} neighbours={affected} blocked /> : <div className="hex-card desert"><strong>Desert</strong><small>No production blocked</small></div>}
+        <div className="robber-details"><h2 className="robber-title"><RobberIcon />Robber</h2>{blocked ? <HexCard hex={blocked} neighbours={affected} blocked /> : <div className="hex-card desert"><strong>Untracked hex</strong><small>No production blocked</small></div>}
         </div>
         <Button secondary onClick={() => setRobber({})}>Move robber</Button>
       </section></>}

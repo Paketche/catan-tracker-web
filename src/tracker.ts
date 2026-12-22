@@ -9,8 +9,19 @@ export const RESOURCES = [
   { id: 'ore', name: 'Ore', colour: '#6f7d89' },
 ] as const;
 export type Resource = (typeof RESOURCES)[number]['id'];
+export const HEX_RESOURCES = [...RESOURCES, { id: 'desert', name: 'Desert', colour: '#c4a66a' }] as const;
+export type HexResource = (typeof HEX_RESOURCES)[number]['id'];
 export type ResourceCounts = Record<Resource, number>;
-export type HexTile = { id: string; label: string; number: number; resource: Resource };
+export type HexTile = { id: string; label: string; number: number | null; resource: HexResource };
+
+export function desertLimit(playerCount: number): number { return playerCount >= 5 ? 2 : 1; }
+
+function validHex(hex: HexTile): boolean {
+  return hex.resource === 'desert' ? hex.number === null
+    : ROLL_NUMBERS.some((number) => number === hex.number) && RESOURCES.some((resource) => resource.id === hex.resource);
+}
+
+function compareHexes(first: HexTile, second: HexTile): number { return (first.number ?? 13) - (second.number ?? 13); }
 
 export function nextAvailableHexNumber(hexes: readonly Pick<HexTile, 'id'>[], start = 1): number {
   const ids = new Set(hexes.map((hex) => hex.id));
@@ -55,18 +66,18 @@ export type TrackerState = {
 
 export function robberHexChoices(state: Pick<TrackerState, 'hexes' | 'buildings' | 'robberHexId' | 'robberHexIds'>): HexTile[] {
   const usedIds = new Set(state.buildings.flatMap((building) => building.hexIds));
-  return state.hexes.filter((hex) => usedIds.has(hex.id) || hex.id === state.robberHexId || (state.robberHexIds ?? []).includes(hex.id))
-    .sort((first, second) => first.number - second.number);
+  return state.hexes.filter((hex) => hex.resource === 'desert' || usedIds.has(hex.id) || hex.id === state.robberHexId || (state.robberHexIds ?? []).includes(hex.id))
+    .sort(compareHexes);
 }
 
 export function existingHexSuggestions(
   state: Pick<TrackerState, 'hexes' | 'buildings' | 'players'>, selectedIds: readonly string[],
-  number: number | null, resource: Resource | null, buildingId?: string,
+  number: number | null, resource: HexResource | null, buildingId?: string,
 ): { hex: HexTile; neighbours: { player: Player; buildings: Building[] }[] }[] {
   return state.hexes.filter((hex) => !selectedIds.includes(hex.id)
     && (number === null || hex.number === number) && (resource === null || hex.resource === resource)
     && state.buildings.filter((building) => building.id !== buildingId && building.hexIds.includes(hex.id)).length < 3)
-    .sort((first, second) => first.number - second.number)
+    .sort(compareHexes)
     .map((hex) => ({ hex, neighbours: hexNeighbours(state, hex.id) }));
 }
 
@@ -143,7 +154,7 @@ export function calculateProduction(state: Pick<TrackerState, 'players' | 'build
   for (const building of state.buildings) {
     for (const id of new Set(building.hexIds)) {
       const hex = hexes.get(id);
-      if (hex && hex.number === total && id !== state.robberHexId && production[building.playerId]) {
+      if (hex && hex.resource !== 'desert' && hex.number === total && id !== state.robberHexId && production[building.playerId]) {
         production[building.playerId][hex.resource] += building.kind === 'city' ? 2 : 1;
       }
     }
@@ -222,10 +233,9 @@ export function trackerReducer(state: TrackerState, action: TrackerAction): Trac
       const usedNewHexes = action.newHexes.filter((hex) => hexIds.includes(hex.id));
       const updatedHexes = action.updatedHexes ?? [];
       if (updatedHexes.some((hex) => !hexIds.includes(hex.id) || !state.hexes.some((saved) => saved.id === hex.id)
-        || !ROLL_NUMBERS.some((number) => number === hex.number) || !RESOURCES.some((resource) => resource.id === hex.resource))
+        || !validHex(hex))
         || new Set(updatedHexes.map((hex) => hex.id)).size !== updatedHexes.length) return state;
-      if (usedNewHexes.some((hex) => !ROLL_NUMBERS.some((number) => number === hex.number)
-        || !RESOURCES.some((resource) => resource.id === hex.resource)
+      if (usedNewHexes.some((hex) => !validHex(hex)
         || !/^hex-[1-9][0-9]*$/.test(hex.id) || state.hexes.some((saved) => saved.id === hex.id))
         || new Set(usedNewHexes.map((hex) => hex.id)).size !== usedNewHexes.length) return state;
       const hexes = [...state.hexes.map((hex) => {
@@ -233,6 +243,7 @@ export function trackerReducer(state: TrackerState, action: TrackerAction): Trac
         return updated ? { ...hex, number: updated.number, resource: updated.resource } : hex;
       }), ...usedNewHexes.map((hex) => ({ ...hex, label: 'Hex ' + Number(hex.id.slice(4)) }))];
       if (hexIds.some((id) => !hexes.some((hex) => hex.id === id))) return state;
+      if (hexes.filter((hex) => hex.resource === 'desert').length > desertLimit(state.players.length)) return state;
       const building: Building = {
         id: existing?.id ?? 'building-' + state.nextBuildingId, playerId: action.playerId,
         label: existing?.label || settlementLabel(state.nextVillageIndex[action.playerId]),
@@ -275,10 +286,10 @@ export function trackerReducer(state: TrackerState, action: TrackerAction): Trac
     case 'robber': {
       if (state.phase === 'placement') return state;
       const newHexes = action.newHexes ?? [];
-      if (newHexes.some((hex) => !ROLL_NUMBERS.some((number) => number === hex.number)
-        || !RESOURCES.some((resource) => resource.id === hex.resource) || !/^hex-[1-9][0-9]*$/.test(hex.id)
+      if (newHexes.some((hex) => !validHex(hex) || !/^hex-[1-9][0-9]*$/.test(hex.id)
         || state.hexes.some((saved) => saved.id === hex.id)) || new Set(newHexes.map((hex) => hex.id)).size !== newHexes.length) return state;
       const hexes = [...state.hexes, ...newHexes.map((hex) => ({ ...hex, label: 'Hex ' + Number(hex.id.slice(4)) }))];
+      if (hexes.filter((hex) => hex.resource === 'desert').length > desertLimit(state.players.length)) return state;
       if (action.hexId !== null && !hexes.some((hex) => hex.id === action.hexId)) return state;
       const changed = { ...state, hexes, robberHexId: action.hexId, robberSourceRollId: action.recordSeven ? state.nextRollId : null,
         robberHexIds: [...(state.robberHexIds ?? []), ...newHexes.map((hex) => hex.id)],

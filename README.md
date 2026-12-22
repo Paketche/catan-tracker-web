@@ -27,6 +27,8 @@ screens show a prompt to rotate the device.
   Village or City shown separately. Upgrading keeps the name.
 - Shared-hex suggestions with neighbouring player avatars, one per building.
   Hexes with three neighbouring buildings cannot accept a fourth.
+- Desert hexes can be added or reused, with no number or resource payout.
+  Games allow one desert for 3–4 players and two for 5–6 players.
 - Per-roll resource production, robber blocking, adding previously unentered
   robber tiles, undo, and fixed player turn order.
   Resources denied by the robber appear crossed out with Blocked by robber;

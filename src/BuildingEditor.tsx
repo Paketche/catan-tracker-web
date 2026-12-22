@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { adjacentHexes, adjacentHexLabel, existingHexSuggestions, nextAvailableHexNumber, type Building, type HexTile, type Resource, type TrackerAction, type TrackerState } from './tracker';
+import { adjacentHexes, adjacentHexLabel, desertLimit, existingHexSuggestions, nextAvailableHexNumber, type Building, type HexTile, type HexResource, type TrackerAction, type TrackerState } from './tracker';
 import { AddHexCard, Button, Dialog, HexCard, HexFields } from './ui';
 
 export function BuildingEditor({ state, playerId, building, onClose, onSave }: {
@@ -11,14 +11,16 @@ export function BuildingEditor({ state, playerId, building, onClose, onSave }: {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [number, setNumber] = useState<number | null>(null);
-  const [resource, setResource] = useState<Resource | null>(null);
+  const [resource, setResource] = useState<HexResource | null>(null);
   const hexes = [...state.hexes.map((hex) => updates[hex.id] ?? hex), ...created];
   const suggestions = existingHexSuggestions(state, ids, number, resource, building?.id);
+  const desertFull = resource === 'desert' && hexes.filter((hex) => hex.id !== editingId && hex.resource === 'desert').length >= desertLimit(state.players.length);
+  const canSave = resource !== null && (resource === 'desert' || number !== null) && !desertFull;
 
   function closeForm() { setEditingId(null); setNumber(null); setResource(null); setAdding(false); }
   function edit(hex: HexTile) { setEditingId(hex.id); setNumber(hex.number); setResource(hex.resource); setAdding(true); }
   function saveHex() {
-    if (number === null || resource === null) return;
+    if (!canSave || resource === null) return;
     if (editingId) {
       const hex = { ...hexes.find((hex) => hex.id === editingId)!, number, resource };
       if (created.some((hex) => hex.id === editingId)) setCreated((hexes) => hexes.map((item) => item.id === editingId ? hex : item));
@@ -40,7 +42,7 @@ export function BuildingEditor({ state, playerId, building, onClose, onSave }: {
   }
 
   return <Dialog title={building ? 'Edit ' + building.label : 'Add a village'} onClose={onClose}>
-    <p>Select up to three hexes. Tap an added hex to edit or remove it. Sea and desert need no entry.</p>
+    <p>Select up to three hexes, including desert. Tap an added hex to edit or remove it. Sea needs no entry.</p>
     <h3>Adjacent hexes · {ids.length}/3</h3>
     <div className="tile-grid">{adjacentHexes(hexes, ids).map((hex) => <HexCard key={hex.id} hex={hex} selected
       label={adjacentHexLabel(ids, hex.id)} onClick={() => edit(hex)} />)}
@@ -56,8 +58,9 @@ export function BuildingEditor({ state, playerId, building, onClose, onSave }: {
       <section className="new-section"><h3>{editingId ? 'Edit ' + adjacentHexLabel(ids, editingId) : 'Add hex'}</h3>
         {editingId && state.buildings.some((item) => item.id !== building?.id && item.hexIds.includes(editingId)) &&
           <p>This hex is shared. Changes apply to all buildings using it when you save the village.</p>}
-        <HexFields number={number} resource={resource} onNumber={setNumber} onResource={setResource} />
-        <div className="actions"><Button disabled={number === null || resource === null} onClick={saveHex}>{editingId ? 'Save' : 'Add'}</Button>
+        <HexFields number={number} resource={resource} onNumber={setNumber} onResource={(value) => { setResource(value); if (value === 'desert') setNumber(null); }} />
+        {desertFull && <small>All {desertLimit(state.players.length)} desert hexes are already added. Reuse an existing desert.</small>}
+        <div className="actions"><Button disabled={!canSave} onClick={saveHex}>{editingId ? 'Save' : 'Add'}</Button>
           {editingId && <Button secondary onClick={removeHex}>Remove</Button>}<Button secondary onClick={closeForm}>Cancel</Button></div>
       </section>
     </div>}

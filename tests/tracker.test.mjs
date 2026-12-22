@@ -10,6 +10,61 @@ const game = { randomized: false, players: [
 const wood = { id: 'hex-1', label: 'Forest', number: 6, resource: 'wood' };
 const wheat = { id: 'hex-2', label: 'Fields', number: 9, resource: 'wheat' };
 const moreWood = { id: 'hex-3', label: 'Other forest', number: 6, resource: 'wood' };
+const desert = { id: 'hex-10', label: 'Desert', number: null, resource: 'desert' };
+
+test('games allow one desert for three/four players and two for five/six, across both add-hex flows', () => {
+  for (const count of [3, 4, 5, 6]) {
+    const players = Array.from({ length: count }, (_, index) => ({ id: 'p' + index, name: 'Player ' + index, colour: 'red' }));
+    let state = playingTracker({ randomized: false, players });
+    state = addBuilding(state, players[0].id, [desert.id], [desert]);
+    assert.equal(state.hexes.filter((hex) => hex.resource === 'desert').length, 1);
+    const second = { ...desert, id: 'hex-11' };
+    const added = trackerReducer(state, { type: 'robber', hexId: second.id, recordSeven: false, newHexes: [second] });
+    if (count < 5) {
+      assert.equal(added, state);
+      assert.equal(addBuilding(state, players[1].id, [second.id], [second]), state);
+    } else {
+      assert.equal(added.hexes.filter((hex) => hex.resource === 'desert').length, 2);
+      const third = { ...desert, id: 'hex-12' };
+      assert.equal(addBuilding(added, players[1].id, [third.id], [third]), added);
+      assert.equal(trackerReducer(added, { type: 'playKnight', playerId: players[0].id, hexId: third.id, newHexes: [third] }), added);
+    }
+  }
+});
+
+test('deserts can be shared and upgraded but produce and block no resources', () => {
+  let state = addBuilding(playingTracker(game), 'alice', [desert.id, wood.id], [desert, wood]);
+  state = addBuilding(state, 'bob', [desert.id]);
+  state = trackerReducer(state, { type: 'buildingKind', id: state.buildings[1].id, kind: 'city' });
+  state = trackerReducer(state, { type: 'robber', hexId: desert.id, recordSeven: false });
+  state = trackerReducer(state, { type: 'roll', total: 6 });
+  assert.equal(state.rolls.at(-1).production.alice.wood, 1);
+  assert.deepEqual(state.rolls.at(-1).production.bob, emptyResources());
+  assert.deepEqual(state.rolls.at(-1).blockedProduction.alice, emptyResources());
+  assert.deepEqual(state.rolls.at(-1).blockedProduction.bob, emptyResources());
+  assert.equal(hexNeighbours(state, desert.id).length, 2);
+  assert.deepEqual(existingHexSuggestions(state, [], null, 'desert').map(({ hex }) => hex.id), [desert.id]);
+  state = addBuilding(state, 'charlie', [desert.id]);
+  assert.equal(existingHexSuggestions(state, [], null, 'desert').length, 0);
+  assert.equal(addBuilding(state, 'alice', [desert.id]), state);
+  assert.deepEqual(robberHexChoices(state).map((hex) => hex.id), [wood.id, desert.id]);
+  const restored = ensureVillageIndexes(JSON.parse(JSON.stringify(state)));
+  assert.equal(restored.hexes.find((hex) => hex.id === desert.id).number, null);
+  assert.equal(restored.robberHexId, desert.id);
+});
+
+test('desert edits respect capacity, allow releasing it, and reject numbered deserts', () => {
+  let state = addBuilding(playingTracker(game), 'alice', [desert.id, wood.id], [desert, wood]);
+  const building = state.buildings[0];
+  const update = (updatedHexes) => trackerReducer(state, { type: 'saveBuilding', id: building.id, playerId: 'alice', hexIds: building.hexIds, newHexes: [], updatedHexes });
+  assert.equal(update([{ ...wood, resource: 'desert', number: null }]), state);
+  assert.equal(update([{ ...desert, number: 8 }]), state);
+  const changed = update([{ ...desert, resource: 'wood', number: 8 }, { ...wood, resource: 'desert', number: null }]);
+  assert.equal(changed.hexes.find((hex) => hex.id === wood.id).resource, 'desert');
+  assert.equal(changed.hexes.find((hex) => hex.id === desert.id).number, 8);
+  const initial = playingTracker(game);
+  assert.equal(addBuilding(initial, 'alice', [desert.id], [{ ...desert, number: 6 }]), initial);
+});
 
 function knights(state, playerId, amount = 1) {
   return trackerReducer(state, { type: 'knights', playerId, amount });

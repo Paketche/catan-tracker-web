@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { PLAYER_COLOURS, type Player } from './game';
-import { RESOURCES, ROLL_NUMBERS, type Building, type HexTile, type Resource } from './tracker';
+import { HEX_RESOURCES, ROLL_NUMBERS, type Building, type HexTile, type HexResource } from './tracker';
 
 export function Button({ children, onClick, disabled = false, secondary = false }: {
   children: ReactNode; onClick?: () => void; disabled?: boolean; secondary?: boolean;
@@ -51,11 +51,11 @@ export function HexCard({ hex, neighbours = [], onClick, selected = false, label
   hex: HexTile; neighbours?: { player: Player; buildings: Building[] }[]; onClick?: () => void;
   selected?: boolean; label?: string | null; blocked?: boolean;
 }) {
-  const resource = RESOURCES.find((resource) => resource.id === hex.resource)!;
+  const resource = HEX_RESOURCES.find((resource) => resource.id === hex.resource)!;
   const content = <>
     {label && <span className="hex-label">{label}{blocked ? ' · ROBBER' : ''}</span>}
     <div className="hex-resource"><span className="resource-dot large" style={{ backgroundColor: resource.colour }} />
-      <span><strong>{hex.number}</strong> · {resource.name}</span></div>
+      <span>{hex.resource === 'desert' ? <strong>Desert</strong> : <><strong>{hex.number}</strong> · {resource.name}</>}</span></div>
     <Neighbours neighbours={neighbours} />
   </>;
   const className = 'hex-card' + (selected ? ' selected' : '') + (blocked ? ' blocked' : '');
@@ -68,16 +68,17 @@ export function AddHexCard({ onClick }: { onClick: () => void }) {
 }
 
 export function HexFields({ number, resource, onNumber, onResource }: {
-  number: number | null; resource: Resource | null; onNumber: (number: number) => void; onResource: (resource: Resource) => void;
+  number: number | null; resource: HexResource | null; onNumber: (number: number) => void; onResource: (resource: HexResource) => void;
 }) {
   return <>
-    <span>Production number</span><div className="tile-grid">{ROLL_NUMBERS.map((value) =>
+    {resource !== 'desert' && <><span>Production number</span><div className="tile-grid">{ROLL_NUMBERS.map((value) =>
       <button key={value} type="button" aria-label={'Production number ' + value} aria-pressed={number === value}
         className={'number-choice' + (number === value ? ' selected' : '')} onClick={() => onNumber(value)}>{value}</button>
-    )}</div>
-    <span>Resource</span><div className="tile-grid">{RESOURCES.map((value) =>
+    )}</div></>}
+    <span>Hex type</span><div className="tile-grid">{HEX_RESOURCES.map((value) =>
       <button key={value.id} type="button" aria-pressed={resource === value.id} className={'resource-choice' + (resource === value.id ? ' selected' : '')}
         onClick={() => onResource(value.id)}><span className="resource-dot" style={{ backgroundColor: value.colour }} /><strong>{value.name}</strong></button>
     )}</div>
+    {resource === 'desert' && <small>Desert has no production number and produces no resources.</small>}
   </>;
 }
