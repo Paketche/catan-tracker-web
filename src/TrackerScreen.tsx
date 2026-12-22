@@ -68,7 +68,7 @@ export function TrackerScreen({ state, dispatch, onExit }: { state: TrackerState
       </section>}
       <div className="panel-heading"><h2>Villages & cities</h2><Button disabled={!canEdit || placing && buildings.length >= progress.requiredCount} onClick={() => openEditor(null)}>+ Add village</Button></div>
       {buildings.length === 0 && <section className="panel"><h2>Place your first villages</h2><p>Add {selected.name}’s villages and their adjacent production tiles.</p></section>}
-      {buildings.map((building) => <section key={building.id} className="panel"><div className="panel-heading"><div><span className="eyebrow">{building.kind === 'city' ? 'City' : 'Village'} · {building.kind === 'city' ? '2 resources' : '1 resource'} per tile</span><h2>{building.label}</h2></div>
+      {buildings.map((building) => <section key={building.id} className="panel"><div className="panel-heading"><div><span className="eyebrow">{building.kind === 'city' ? 'City' : 'Village'}</span><h2>{building.label}</h2></div>
         <button className="icon-button" aria-label={'Remove ' + building.label} disabled={!canEdit} onClick={() => { if (window.confirm('Remove ' + building.label + '?')) dispatch({ type: 'removeBuilding', id: building.id }); }}>×</button></div>
         <div className="tile-grid">{building.hexIds.map((id) => <HexCard key={id} hex={state.hexes.find((hex) => hex.id === id)!}
           neighbours={hexNeighbours(state, id)} label={adjacentHexLabel(building.hexIds, id)} blocked={id === state.robberHexId} />)}

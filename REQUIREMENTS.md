@@ -83,6 +83,7 @@ the intended app; they do not indicate that a feature has been implemented.
 | B22 | Visually separate existing-hex suggestions from the Add hex form in the village dialog. |
 | B23 | All hex tiles use the same width and height throughout the app, including building cards, village and robber dialogs, Add hex, and the desert option. |
 | B24 | Show neighbouring player avatars on the hexes displayed in village/city cards, at the bottom right, one per building touching that hex. |
+| B25 | Settlement cards show only Village or City as their type; omit the resource per tile statement. |
 
 ## 5. Points
 
