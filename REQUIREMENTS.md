@@ -108,6 +108,7 @@ the intended app; they do not indicate that a feature has been implemented.
 | R6 | Put an Add hex tile at the end of the robber's hex choices, using the same number/resource controls and Add/Cancel actions as the village dialog. |
 | R7 | Highlight the latest recorded roll's number-pad button with a different colour. Undo restores the previous roll's highlight; no roll or a 7 leaves all number buttons unselected. Repeated taps still record separate rolls. |
 | R8 | Move robber opens its dialog with recording a 7 off by default; the switch remains available to record a roll of 7. The robber panel shows the blocked tile's number/resource and neighbouring avatars, plus affected player names. Desert shows no production blocked and no affected players. |
+| R9 | For each roll, display would-be resources blocked by the robber crossed out with Blocked by robber. Show received resources normally, including when a player receives some resources and loses others. Save blocked amounts with the roll so later edits cannot change past results. Rolls of 7 show no blocked resource awards. |
 
 ## 7. Proposed details to review
 

@@ -39,6 +39,7 @@ export function adjacentHexes(hexes: readonly HexTile[], hexIds: readonly string
 }
 export type Roll = {
   id: number; total: number; playerId: string; production: Record<string, ResourceCounts>;
+  blockedProduction?: Record<string, ResourceCounts>;
   robberBefore: { hexId: string | null; sourceRollId: number | null };
 };
 export type TrackerState = {
@@ -166,9 +167,14 @@ export type TrackerAction =
 function recordRoll(state: TrackerState, total: number, robberBefore = { hexId: state.robberHexId, sourceRollId: state.robberSourceRollId }): TrackerState {
   if (state.phase === 'placement') return state;
   if (!Number.isInteger(total) || total < 2 || total > 12) return state;
+  const production = calculateProduction(state, total);
+  const potential = calculateProduction({ ...state, robberHexId: null }, total);
+  const blockedProduction = Object.fromEntries(state.players.map((player) => [player.id,
+    Object.fromEntries(RESOURCES.map(({ id }) => [id, potential[player.id][id] - production[player.id][id]])) as ResourceCounts,
+  ]));
   return { ...state, nextRollId: state.nextRollId + 1, rolls: [...state.rolls, {
     id: state.nextRollId, total, playerId: state.players[state.turnIndex].id,
-    production: calculateProduction(state, total), robberBefore,
+    production, blockedProduction, robberBefore,
   }] };
 }
 

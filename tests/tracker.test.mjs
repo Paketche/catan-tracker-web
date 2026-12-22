@@ -361,6 +361,37 @@ test('a shared robber hex blocks all adjacent players, while another matching he
   assert.equal(calculateProduction(state, 6).bob.wood, 2);
 });
 
+test('rolls save denied village and city production alongside resources actually received', () => {
+  let state = preparedGame();
+  state = trackerReducer(state, { type: 'robber', hexId: wood.id, recordSeven: false });
+  state = trackerReducer(state, { type: 'roll', total: 6 });
+  const roll = state.rolls.at(-1);
+  assert.equal(roll.production.alice.wood, 1);
+  assert.equal(roll.blockedProduction.alice.wood, 1);
+  assert.equal(roll.production.bob.wood, 0);
+  assert.equal(roll.blockedProduction.bob.wood, 2);
+  assert.deepEqual(roll.blockedProduction.charlie, emptyResources());
+  state = trackerReducer(state, { type: 'robber', hexId: null, recordSeven: false });
+  state = trackerReducer(state, { type: 'buildingKind', id: state.buildings[0].id, kind: 'city' });
+  state = trackerReducer(state, { type: 'roll', total: 6 });
+  assert.deepEqual(state.rolls.at(-1).blockedProduction.alice, emptyResources());
+  const restored = trackerReducer(JSON.parse(JSON.stringify(state)), { type: 'undoRoll' });
+  assert.deepEqual(restored.rolls.at(-1), roll);
+});
+
+test('nonmatching rolls and sevens never report blocked resources', () => {
+  let state = preparedGame();
+  state = trackerReducer(state, { type: 'robber', hexId: wood.id, recordSeven: false });
+  state = trackerReducer(state, { type: 'roll', total: 9 });
+  assert.equal(state.rolls.at(-1).production.alice.wheat, 1);
+  assert.deepEqual(state.rolls.at(-1).blockedProduction, Object.fromEntries(game.players.map((player) => [player.id, emptyResources()])));
+  state = trackerReducer(state, { type: 'robber', hexId: wheat.id, recordSeven: true });
+  for (const player of game.players) {
+    assert.deepEqual(state.rolls.at(-1).production[player.id], emptyResources());
+    assert.deepEqual(state.rolls.at(-1).blockedProduction[player.id], emptyResources());
+  }
+});
+
 test('villages allow zero to three tiles and reject missing hexes or more than three', () => {
   const initial = playingTracker(game);
   assert.equal(addBuilding(initial, 'alice', []).buildings.length, 1);

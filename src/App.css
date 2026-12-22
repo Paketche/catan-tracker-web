@@ -73,6 +73,9 @@ header { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
 .production-player { width: 170px; display: flex; align-items: center; gap: 8px; overflow-wrap: anywhere; }
 .production-chips { display: flex; gap: 8px; flex-wrap: wrap; flex: 1; }
 .production-chip { display: flex; align-items: center; gap: 6px; padding: 8px; border-radius: 10px; background: #eee9db; font-size: 14px; font-weight: 600; }
+.blocked-production { background: #f1e0d4; flex-wrap: wrap; }
+.blocked-production small { color: #92512b; font-weight: 600; }
+.blocked-production del { text-decoration-thickness: 2px; }
 .number-pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .number-pad button { border: 0; border-radius: 12px; background: #293d31; color: #fffaf1; font-size: 24px; font-weight: 800; min-height: 48px; }
 .number-pad button[aria-pressed="true"] { background: #d9b56d; color: #293d31; box-shadow: inset 0 0 0 3px #9d732c; }

@@ -4,11 +4,14 @@ import { RobberDialog } from './RobberDialog';
 import { adjacentHexLabel, calculatePoints, hexNeighbours, placementOrder, placementProgress, RESOURCES, ROLL_NUMBERS, trackerReducer, type Building, type ResourceCounts, type TrackerAction, type TrackerState } from './tracker';
 import { Avatar, Button, HexCard, RobberIcon } from './ui';
 
-function Production({ counts }: { counts: ResourceCounts }) {
+function Production({ counts, blocked }: { counts: ResourceCounts; blocked?: ResourceCounts }) {
   const resources = RESOURCES.filter((resource) => counts[resource.id] > 0);
-  return <div className="production-chips">{resources.length ? resources.map((resource) => <span key={resource.id} className="production-chip">
+  const blockedResources = RESOURCES.filter((resource) => (blocked?.[resource.id] ?? 0) > 0);
+  return <div className="production-chips">{resources.map((resource) => <span key={resource.id} className="production-chip">
     <span className="resource-dot" style={{ backgroundColor: resource.colour }} />{counts[resource.id]} {resource.name}
-  </span>) : <small>No resources</small>}</div>;
+  </span>)}{blockedResources.map((resource) => <span key={'blocked-' + resource.id} className="production-chip blocked-production">
+    <span className="resource-dot" style={{ backgroundColor: resource.colour }} /><del>{blocked![resource.id]} {resource.name}</del><small>Blocked by robber</small>
+  </span>)}{resources.length === 0 && blockedResources.length === 0 && <small>No resources</small>}</div>;
 }
 
 export function TrackerScreen({ state, dispatch, onExit }: { state: TrackerState; dispatch: (action: TrackerAction) => void; onExit: () => void }) {
@@ -47,7 +50,7 @@ export function TrackerScreen({ state, dispatch, onExit }: { state: TrackerState
       </section>}
       {last && <section className="panel"><div className="panel-heading"><h2>Roll: {last.total}</h2><Button secondary onClick={() => dispatch({ type: 'undoRoll' })}>Undo roll</Button></div>
         <p>{last.total === 7 ? 'Robber roll — no resources produced.' : 'Resources produced by this roll'}</p>
-        {state.players.map((player) => <div className="production-row" key={player.id}><div className="production-player"><Avatar player={player} /><strong>{player.name}</strong></div><Production counts={last.production[player.id]} /></div>)}
+        {state.players.map((player) => <div className="production-row" key={player.id}><div className="production-player"><Avatar player={player} /><strong>{player.name}</strong></div><Production counts={last.production[player.id]} blocked={last.blockedProduction?.[player.id]} /></div>)}
       </section>}
       <section className="panel"><div className="panel-heading"><h2 className="with-avatar"><Avatar player={selected} />{selected.name}’s roads</h2>
         <div className="actions"><button className="icon-button" aria-label={'Remove a road for ' + selected.name} disabled={!canEdit || state.roads[selectedId] === 0} onClick={() => dispatch({ type: 'roads', playerId: selectedId, amount: -1 })}>−</button>
