@@ -53,7 +53,7 @@ the intended app; they do not indicate that a feature has been implemented.
 | L2 | The roll number pad contains 2–12, excluding 7. |
 | L3 | Use the left two thirds for managing roads, villages, and cities. |
 | L4 | The app does not model or display a board map. |
-| L5 | Put a compact robber section below the number pad. The grey pawn-shaped robber icon/title, blocked hex, and affected players share one row. Place a full-width Move robber button underneath. |
+| L5 | Put a compact robber section below the number pad. The grey pawn-shaped robber icon/title and blocked hex share one row. Keep neighbouring avatars on the hex; omit the separate affected-player list. Place a full-width Move robber button underneath. |
 | L6 | The right third scrolls vertically as a whole. Cap the players section at 320px and prevent it from shrinking under the roll and robber panels; longer player lists scroll inside the cap. |
 
 ## 4. Roads, villages, and cities
@@ -109,7 +109,7 @@ the intended app; they do not indicate that a feature has been implemented.
 | R5 | Use the same tile cards in the robber dialog as the existing-hex suggestions in Add village: bold numbers, larger resource markers, and smaller player-colour markers at the bottom right, one per neighbouring building. |
 | R6 | Put an Add hex tile at the end of the robber's hex choices, using the same number/resource controls and Add/Cancel actions as the village dialog. |
 | R7 | Highlight the latest recorded roll's number-pad button with a different colour. Undo restores the previous roll's highlight; no roll or a 7 leaves all number buttons unselected. Repeated taps still record separate rolls. |
-| R8 | Move robber opens its dialog with recording a 7 off by default; the switch remains available to record a roll of 7. The robber panel shows the blocked tile's number/resource and neighbouring avatars, plus affected player names. Desert shows no production blocked and no affected players. |
+| R8 | Move robber opens its dialog with recording a 7 off by default; the switch remains available to record a roll of 7. The robber panel shows the blocked tile's number/resource and neighbouring avatars, without a separate affected-player list. Desert shows no production blocked. |
 | R9 | For each roll, display would-be resources blocked by the robber crossed out with Blocked by robber. Show received resources normally, including when a player receives some resources and loses others. Save blocked amounts with the roll so later edits cannot change past results. Rolls of 7 show no blocked resource awards. |
 
 ## 7. Proposed details to review

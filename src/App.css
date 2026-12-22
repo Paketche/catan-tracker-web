@@ -84,9 +84,7 @@ header { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
 .robber-icon { width: 30px; height: 44px; flex-shrink: 0; }
 .robber-details { display: flex; gap: 8px; align-items: center; }
 .robber-title { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 54px; flex-shrink: 0; font-size: 16px; }
-.robber-affected { display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: 1; }
 .robber-panel > .button { width: 100%; }
-.robber-player { display: flex; align-items: center; gap: 6px; overflow-wrap: anywhere; }
 dialog { width: min(740px, calc(100% - 32px)); max-height: calc(100dvh - 48px); border: 0; padding: 0; border-radius: 24px; background: #fffaf1; color: #293d31; box-shadow: 0 20px 80px #0003; }
 dialog::backdrop { background: #18251db3; }
 .dialog-content { display: flex; flex-direction: column; gap: 18px; padding: 24px; }

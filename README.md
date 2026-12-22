@@ -31,8 +31,8 @@ screens show a prompt to rotate the device.
   robber tiles, undo, and fixed player turn order.
   Resources denied by the robber appear crossed out with Blocked by robber;
   both received and blocked amounts are saved with each roll.
-- A compact robber panel below the number pad shows a pawn icon, the blocked
-  hex, and affected players. Move robber opens the dialog with an optional 7 roll.
+- A compact robber panel below the number pad shows a pawn icon and the blocked
+  hex with neighbouring avatars. Move robber opens the dialog with an optional 7 roll.
   The right column scrolls, with a capped player list that stays readable on tablets.
 - Points: villages 1, cities 2, and a manually marked Longest Road bonus of 2 with
   a minimum of five roads. Played-knight counters automatically award Largest Army
