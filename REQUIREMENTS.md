@@ -105,6 +105,7 @@ the intended app; they do not indicate that a feature has been implemented.
 | R4 | The robber dialog suggests entered building hexes, sorted by production number ascending. Show the number, resource name, and resource colour; omit hex names. |
 | R5 | Use the same tile cards in the robber dialog as the existing-hex suggestions in Add village: bold numbers, larger resource markers, and smaller player-colour markers at the bottom right, one per neighbouring building. |
 | R6 | Put an Add hex tile at the end of the robber's hex choices, using the same number/resource controls and Add/Cancel actions as the village dialog. |
+| R7 | Highlight the latest recorded roll's number-pad button with a different colour. Undo restores the previous roll's highlight; no roll or a 7 leaves all number buttons unselected. Repeated taps still record separate rolls. |
 
 ## 7. Proposed details to review
 

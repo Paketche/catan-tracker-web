@@ -80,7 +80,7 @@ export function TrackerScreen({ state, dispatch, onExit }: { state: TrackerState
         <div className="score-column"><strong>{points[player.id].total} pt</strong>{index === state.turnIndex && <small className="tag">{placing ? 'PLACE' : 'TURN'}</small>}</div>
       </button>)}
     </div></section>{placing ? <section className="panel"><h2>Setup phase</h2><p>Rolling starts after everyone places two villages and two roads.</p></section>
-      : <section className="panel"><h2>Record a roll</h2><div className="number-pad">{ROLL_NUMBERS.map((number) => <button key={number} aria-label={'Record dice roll ' + number} onClick={() => dispatch({ type: 'roll', total: number })}>{number}</button>)}</div>
+      : <section className="panel"><h2>Record a roll</h2><div className="number-pad">{ROLL_NUMBERS.map((number) => <button key={number} aria-label={'Record dice roll ' + number} aria-pressed={last?.total === number} onClick={() => dispatch({ type: 'roll', total: number })}>{number}</button>)}</div>
         <Button secondary onClick={() => setRobber({})}>7 / Move robber</Button><small>Robber: {blocked ? blocked.number + ' · ' + RESOURCES.find((resource) => resource.id === blocked.resource)!.name : 'Desert / no production blocked'}</small>
       </section>}
     </aside></div>
