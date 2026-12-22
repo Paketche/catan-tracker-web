@@ -53,7 +53,7 @@ the intended app; they do not indicate that a feature has been implemented.
 | L2 | The roll number pad contains 2–12, excluding 7. |
 | L3 | Use the left two thirds for managing roads, villages, and cities. |
 | L4 | The app does not model or display a board map. |
-| L5 | Put a compact robber section below the number pad with a grey pawn-shaped robber icon, its blocked hex, affected players, and a Move robber button. |
+| L5 | Put a compact robber section below the number pad. The grey pawn-shaped robber icon/title, blocked hex, and affected players share one row. Place a full-width Move robber button underneath. |
 
 ## 4. Roads, villages, and cities
 

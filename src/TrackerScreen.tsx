@@ -85,10 +85,11 @@ export function TrackerScreen({ state, dispatch, onExit }: { state: TrackerState
       </button>)}
     </div></section>{placing ? <section className="panel"><h2>Setup phase</h2><p>Rolling starts after everyone places two villages and two roads.</p></section>
       : <><section className="panel"><h2>Record a roll</h2><div className="number-pad">{ROLL_NUMBERS.map((number) => <button key={number} aria-label={'Record dice roll ' + number} aria-pressed={last?.total === number} onClick={() => dispatch({ type: 'roll', total: number })}>{number}</button>)}</div>
-      </section><section className="panel robber-panel" aria-label="Robber"><div className="panel-heading"><h2 className="with-avatar"><RobberIcon />Robber</h2><Button secondary onClick={() => setRobber({})}>Move robber</Button></div>
-        <div className="robber-details">{blocked ? <HexCard hex={blocked} neighbours={affected} blocked /> : <div className="hex-card desert"><strong>Desert</strong><small>No production blocked</small></div>}
+      </section><section className="panel robber-panel" aria-label="Robber">
+        <div className="robber-details"><h2 className="robber-title"><RobberIcon />Robber</h2>{blocked ? <HexCard hex={blocked} neighbours={affected} blocked /> : <div className="hex-card desert"><strong>Desert</strong><small>No production blocked</small></div>}
           <div className="robber-affected"><small>Affected players</small>{affected.length ? affected.map(({ player }) => <div className="robber-player" key={player.id}><Avatar player={player} small /><small>{player.name}</small></div>) : <small>None</small>}</div>
         </div>
+        <Button secondary onClick={() => setRobber({})}>Move robber</Button>
       </section></>}
     </aside></div>
     {editor && <BuildingEditor key={editor.key} state={state} playerId={editor.playerId} building={editor.building} onClose={() => setEditor(null)} onSave={(action) => { dispatch(action); setEditor(null); }} />}
