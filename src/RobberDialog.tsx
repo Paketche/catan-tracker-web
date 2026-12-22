@@ -2,9 +2,9 @@ import { useState } from 'react';
 import { hexNeighbours, nextAvailableHexNumber, robberHexChoices, type HexTile, type Resource, type TrackerAction, type TrackerState } from './tracker';
 import { AddHexCard, Button, Dialog, HexCard, HexFields } from './ui';
 
-export function RobberDialog({ state, knightPlayerId, onClose, onConfirm }: { state: TrackerState; knightPlayerId?: string; onClose: () => void; onConfirm: (action: TrackerAction) => void }) {
+export function RobberDialog({ state, knightPlayerId, initialRecordSeven = true, onClose, onConfirm }: { state: TrackerState; knightPlayerId?: string; initialRecordSeven?: boolean; onClose: () => void; onConfirm: (action: TrackerAction) => void }) {
   const [target, setTarget] = useState(state.robberHexId);
-  const [seven, setSeven] = useState(!knightPlayerId);
+  const [seven, setSeven] = useState(!knightPlayerId && initialRecordSeven);
   const [created, setCreated] = useState<HexTile[]>([]);
   const [adding, setAdding] = useState(false);
   const [number, setNumber] = useState<number | null>(null);

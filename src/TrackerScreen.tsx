@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { BuildingEditor } from './BuildingEditor';
 import { RobberDialog } from './RobberDialog';
 import { adjacentHexLabel, calculatePoints, hexNeighbours, placementOrder, placementProgress, RESOURCES, ROLL_NUMBERS, trackerReducer, type Building, type ResourceCounts, type TrackerAction, type TrackerState } from './tracker';
-import { Avatar, Button, HexCard } from './ui';
+import { Avatar, Button, HexCard, RobberIcon } from './ui';
 
 function Production({ counts }: { counts: ResourceCounts }) {
   const resources = RESOURCES.filter((resource) => counts[resource.id] > 0);
@@ -28,6 +28,7 @@ export function TrackerScreen({ state, dispatch, onExit }: { state: TrackerState
   const ownsRoad = holder?.id === selectedId;
   const armyHolder = state.players.find((player) => player.id === state.largestArmyPlayerId);
   const blocked = state.hexes.find((hex) => hex.id === state.robberHexId);
+  const affected = blocked ? hexNeighbours(state, blocked.id) : [];
   function openEditor(building: Building | null) { setEditor({ key: nextEditor.current++, playerId: selectedId, building }); }
   function advance() { const next = trackerReducer(state, { type: 'nextTurn' }); if (next !== state) { setSelectedId(next.players[next.turnIndex].id); dispatch({ type: 'nextTurn' }); } }
   return <>
@@ -80,11 +81,14 @@ export function TrackerScreen({ state, dispatch, onExit }: { state: TrackerState
         <div className="score-column"><strong>{points[player.id].total} pt</strong>{index === state.turnIndex && <small className="tag">{placing ? 'PLACE' : 'TURN'}</small>}</div>
       </button>)}
     </div></section>{placing ? <section className="panel"><h2>Setup phase</h2><p>Rolling starts after everyone places two villages and two roads.</p></section>
-      : <section className="panel"><h2>Record a roll</h2><div className="number-pad">{ROLL_NUMBERS.map((number) => <button key={number} aria-label={'Record dice roll ' + number} aria-pressed={last?.total === number} onClick={() => dispatch({ type: 'roll', total: number })}>{number}</button>)}</div>
-        <Button secondary onClick={() => setRobber({})}>7 / Move robber</Button><small>Robber: {blocked ? blocked.number + ' · ' + RESOURCES.find((resource) => resource.id === blocked.resource)!.name : 'Desert / no production blocked'}</small>
-      </section>}
+      : <><section className="panel"><h2>Record a roll</h2><div className="number-pad">{ROLL_NUMBERS.map((number) => <button key={number} aria-label={'Record dice roll ' + number} aria-pressed={last?.total === number} onClick={() => dispatch({ type: 'roll', total: number })}>{number}</button>)}</div>
+      </section><section className="panel robber-panel" aria-label="Robber"><div className="panel-heading"><h2 className="with-avatar"><RobberIcon />Robber</h2><Button secondary onClick={() => setRobber({})}>Move robber</Button></div>
+        <div className="robber-details">{blocked ? <HexCard hex={blocked} neighbours={affected} blocked /> : <div className="hex-card desert"><strong>Desert</strong><small>No production blocked</small></div>}
+          <div className="robber-affected"><small>Affected players</small>{affected.length ? affected.map(({ player }) => <div className="robber-player" key={player.id}><Avatar player={player} small /><small>{player.name}</small></div>) : <small>None</small>}</div>
+        </div>
+      </section></>}
     </aside></div>
     {editor && <BuildingEditor key={editor.key} state={state} playerId={editor.playerId} building={editor.building} onClose={() => setEditor(null)} onSave={(action) => { dispatch(action); setEditor(null); }} />}
-    {robber && <RobberDialog state={state} knightPlayerId={robber.knightPlayerId} onClose={() => setRobber(null)} onConfirm={(action) => { dispatch(action); setRobber(null); }} />}
+    {robber && <RobberDialog state={state} knightPlayerId={robber.knightPlayerId} initialRecordSeven={false} onClose={() => setRobber(null)} onConfirm={(action) => { dispatch(action); setRobber(null); }} />}
   </>;
 }

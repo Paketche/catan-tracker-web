@@ -53,6 +53,7 @@ the intended app; they do not indicate that a feature has been implemented.
 | L2 | The roll number pad contains 2–12, excluding 7. |
 | L3 | Use the left two thirds for managing roads, villages, and cities. |
 | L4 | The app does not model or display a board map. |
+| L5 | Put a compact robber section below the number pad with a grey pawn-shaped robber icon, its blocked hex, affected players, and a Move robber button. |
 
 ## 4. Roads, villages, and cities
 
@@ -106,6 +107,7 @@ the intended app; they do not indicate that a feature has been implemented.
 | R5 | Use the same tile cards in the robber dialog as the existing-hex suggestions in Add village: bold numbers, larger resource markers, and smaller player-colour markers at the bottom right, one per neighbouring building. |
 | R6 | Put an Add hex tile at the end of the robber's hex choices, using the same number/resource controls and Add/Cancel actions as the village dialog. |
 | R7 | Highlight the latest recorded roll's number-pad button with a different colour. Undo restores the previous roll's highlight; no roll or a 7 leaves all number buttons unselected. Repeated taps still record separate rolls. |
+| R8 | Move robber opens its dialog with recording a 7 off by default; the switch remains available to record a roll of 7. The robber panel shows the blocked tile's number/resource and neighbouring avatars, plus affected player names. Desert shows no production blocked and no affected players. |
 
 ## 7. Proposed details to review
 
@@ -164,7 +166,7 @@ These implementation choices can be revisited.
 - Point totals appear beside each player: 1 per village, 2 per city, and 2 for the manually marked Longest Road holder. Scores update with building changes.
 - The roads panel has Mark Longest Road, enabled at five roads. Marking another player transfers the bonus. Remove Longest Road clears it, and dropping below five roads clears it automatically.
 - Played knights and Largest Army are saved with the game. Existing saved games start with zero knights without losing progress. Knights cannot be entered during setup.
-- Play knight confirms the selected player's knight and robber movement together, including newly added hexes. It does not record a roll or advance the turn. The separate 7 / Move robber action retains its roll switch and does not add a knight.
+- Play knight confirms the selected player's knight and robber movement together, including newly added hexes. It does not record a roll or advance the turn. The robber panel's Move robber button retains its roll switch and does not add a knight.
 - Villages can be added, edited, removed, and upgraded to cities. Cities can be changed back to villages to correct entries. Each building is always named Settlement A, B, etc.; the card displays Village or City separately. Existing numbered labels migrate to letters on load without losing progress. Custom name inputs are removed.
 - Settlement letters are maintained separately for each player. Editing, upgrading, or removing a building does not rename the remaining buildings.
 - Each building has zero to three distinct adjacent productive hexes, displayed as number/resource chips. Hexes have shared labels and can be reused across players' buildings. Different hexes may have the same number and resource. New hexes are saved with the building; cancelling the editor discards new hexes.
@@ -174,7 +176,7 @@ These implementation choices can be revisited.
 - Tapping an added adjacent hex loads its number and resource into an editor. Save hex stages its changes; Remove from village removes its assignment to this building. Saving the village applies the draft; cancelling discards it. Changes to shared hexes apply to every building using that hex, while removal affects only the edited village.
 - Each roll computes every player's production: one resource per matching unblocked hex for a village, two for a city. Previous results remain unchanged when buildings are later edited. Players' hands are not tracked.
 - Undo roll restores the previous recorded result. Consecutive identical rolls are allowed.
-- The separate 7 / Move robber action records a 7 or moves after a knight. Its hex choices are sorted by number and display resource names and colours without hex names. A blocked hex suppresses production for all adjacent buildings. Desert / no productive tile blocks nothing. Undoing a 7 also restores the previous robber placement unless it was independently moved afterward.
+- The robber panel's Move robber button opens the dialog without recording a 7 by default; the switch can record a 7. Its hex choices are sorted by number and display resource names and colours without hex names. A blocked hex suppresses production for all adjacent buildings. Desert / no productive tile blocks nothing. Undoing a 7 also restores the previous robber placement unless it was independently moved afterward.
 - The robber dialog can add a previously unentered productive hex. Adding selects it in the draft; Record or Move robber saves the new tiles and placement. Cancelling discards the new tiles. Added tiles remain available for future moves and for reuse by buildings.
 - Player indicators use coloured avatars throughout the lobby, player lists, production summaries, and hex choices. Hex choices show one small avatar per neighbouring building at the bottom right.
 - Next turn advances through the established player order. Selecting a player to edit their buildings is independent of the current turn.

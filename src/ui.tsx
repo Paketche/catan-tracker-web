@@ -31,6 +31,16 @@ export function Avatar({ player, small = false }: { player: Player; small?: bool
   </span>;
 }
 
+export function RobberIcon() {
+  return <svg className="robber-icon" viewBox="0 0 40 64" role="img" aria-label="Robber piece">
+    <ellipse cx="20" cy="58" rx="17" ry="5" fill="#3e4942" />
+    <path d="M8 51h24l4 7c0 5-32 5-32 0z" fill="#657069" />
+    <path d="M13 20c-5 7-8 17-6 27 1 9 25 9 26 0 2-10-1-20-6-27z" fill="#56625a" />
+    <ellipse cx="20" cy="12" rx="10" ry="11" fill="#657069" />
+    <path d="M15 5c-3 2-4 5-4 8" fill="none" stroke="#939d95" strokeWidth="2" strokeLinecap="round" />
+  </svg>;
+}
+
 export function Neighbours({ neighbours }: { neighbours: { player: Player; buildings: Building[] }[] }) {
   return <div className="neighbours">{neighbours.flatMap(({ player, buildings }) => buildings.map((building) =>
     <Avatar key={building.id} player={player} small />
