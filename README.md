@@ -34,6 +34,7 @@ screens show a prompt to rotate the device.
   (+2) at three knights; the holder retains the bonus on ties.
   Play knight opens the robber dialog and adds a knight only when the move is
   confirmed. Cancelling changes neither the robber nor the knight count.
+  The −/+ counter controls also allow manual maintenance without moving the robber.
 
 Lobby and game state are saved locally in this browser. They are not synchronized
 between devices. Players' hands are not recorded.
