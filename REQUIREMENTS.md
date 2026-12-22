@@ -54,6 +54,7 @@ the intended app; they do not indicate that a feature has been implemented.
 | L3 | Use the left two thirds for managing roads, villages, and cities. |
 | L4 | The app does not model or display a board map. |
 | L5 | Put a compact robber section below the number pad. The grey pawn-shaped robber icon/title, blocked hex, and affected players share one row. Place a full-width Move robber button underneath. |
+| L6 | The right third scrolls vertically as a whole. Cap the players section at 320px and prevent it from shrinking under the roll and robber panels; longer player lists scroll inside the cap. |
 
 ## 4. Roads, villages, and cities
 

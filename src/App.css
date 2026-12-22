@@ -44,9 +44,9 @@ header { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
 .avatar-head { position: absolute; width: 25%; height: 25%; left: 37.5%; top: 18%; border-radius: 50%; background: currentColor; }
 .avatar-body { position: absolute; width: 55%; height: 45%; left: 22.5%; top: 52%; border-radius: 50%; background: currentColor; }
 .game-left { min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 18px; padding-bottom: 4px; }
-.game-right { min-height: 0; display: flex; flex-direction: column; gap: 16px; overflow-y: auto; }
-.players-panel { flex: 1; min-height: 120px; flex-shrink: 1; overflow: hidden; }
-.player-list { overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+.game-right { min-height: 0; display: flex; flex-direction: column; gap: 16px; overflow-y: auto; overflow-x: hidden; padding-bottom: 4px; overscroll-behavior-y: contain; }
+.players-panel { flex: 0 0 auto; max-height: 320px; overflow: hidden; }
+.player-list { min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
 .player-row { display: flex; align-items: center; gap: 8px; min-height: 60px; padding: 10px; border: 1px solid transparent; border-radius: 12px; background: transparent; color: #293d31; text-align: left; flex-shrink: 0; }
 .player-details { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; overflow-wrap: anywhere; }
 .player-row.selected { border-color: #447955; background: #e2eadb; }
