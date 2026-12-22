@@ -62,7 +62,7 @@ the intended app; they do not indicate that a feature has been implemented.
 | B2 | Provide a way to add villages belonging to players. |
 | B3 | Display up to three adjacent production numbers underneath each village. |
 | B4 | Provide a way to distinguish individual villages without a map. The identification method is still to be chosen. |
-| B5 | Allow villages to be upgraded to cities. |
+| B5 | Allow villages to be upgraded to cities. Change Village n to City n on upgrade; changing back restores Village n. Keep the player-scoped number. |
 | B6 | Do not offer custom names for villages or hexes. Use automatic numbered labels to distinguish them. |
 | B7 | Opening Add village must start a fresh dialog without retaining the previous draft. Each new hex form starts without a selected production number or resource. Editing a building loads its saved adjacent tiles. |
 | B8 | Show the resource colour alongside the number and resource name in the Add village dialog's hex choices. |
@@ -164,7 +164,7 @@ These implementation choices can be revisited.
 - The roads panel has Mark Longest Road, enabled at five roads. Marking another player transfers the bonus. Remove Longest Road clears it, and dropping below five roads clears it automatically.
 - Played knights and Largest Army are saved with the game. Existing saved games start with zero knights without losing progress. Knights cannot be entered during setup.
 - Play knight confirms the selected player's knight and robber movement together, including newly added hexes. It does not record a roll or advance the turn. The separate 7 / Move robber action retains its roll switch and does not add a knight.
-- Villages can be added, edited, removed, and upgraded to cities. Cities can be changed back to villages to correct entries. Automatic building labels remain stable when upgraded. Custom village and hex name inputs are removed.
+- Villages can be added, edited, removed, and upgraded to cities. Cities can be changed back to villages to correct entries. Upgrading changes Village n to City n and changing back restores Village n, preserving the number and building identity. Existing saved city labels are updated on load. Custom village and hex name inputs are removed.
 - Village indexes are maintained separately for each player. Existing games using global labels are updated without clearing game data. Editing, upgrading, or removing a building does not renumber the remaining buildings.
 - Each building has zero to three distinct adjacent productive hexes, displayed as number/resource chips. Hexes have shared labels and can be reused across players' buildings. Different hexes may have the same number and resource. New hexes are saved with the building; cancelling the editor discards new hexes.
 - Every opening of the building editor starts a new draft. New villages start with no selected tiles; editing a building starts with its saved tiles. New hex forms clear their number and resource selections.

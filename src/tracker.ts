@@ -86,11 +86,17 @@ export function createTracker(game: StartedGame): TrackerState {
 export function ensureVillageIndexes(state: TrackerState): TrackerState {
   if (!state.phase) state = { ...state, phase: 'playing', placementStep: state.players.length * 2 };
   if (!state.knights) state = { ...state, knights: Object.fromEntries(state.players.map((player) => [player.id, 0])), largestArmyPlayerId: null };
-  if (state.nextVillageIndex) return state;
+  if (state.nextVillageIndex) {
+    const buildings = state.buildings.map((building) => {
+      const label = building.label.replace(/^(Village|City) /, building.kind === 'city' ? 'City ' : 'Village ');
+      return label === building.label ? building : { ...building, label };
+    });
+    return buildings.some((building, index) => building !== state.buildings[index]) ? { ...state, buildings } : state;
+  }
   const nextVillageIndex = Object.fromEntries(state.players.map((player) => [player.id, 1]));
   const buildings = state.buildings.map((building) => {
     const index = nextVillageIndex[building.playerId]++;
-    return { ...building, label: 'Village ' + index };
+    return { ...building, label: (building.kind === 'city' ? 'City ' : 'Village ') + index };
   });
   return { ...state, buildings, nextVillageIndex };
 }
@@ -226,7 +232,9 @@ export function trackerReducer(state: TrackerState, action: TrackerAction): Trac
     }
     case 'buildingKind':
       if (state.phase === 'placement') return state;
-      return { ...state, buildings: state.buildings.map((building) => building.id === action.id ? { ...building, kind: action.kind } : building) };
+      return { ...state, buildings: state.buildings.map((building) => building.id === action.id ? { ...building, kind: action.kind,
+        label: building.label.replace(/^(Village|City) /, action.kind === 'city' ? 'City ' : 'Village '),
+      } : building) };
     case 'removeBuilding':
       if (state.phase === 'placement' && state.buildings.find((building) => building.id === action.id)?.playerId !== state.players[state.turnIndex].id) return state;
       return { ...state, buildings: state.buildings.filter((building) => building.id !== action.id) };

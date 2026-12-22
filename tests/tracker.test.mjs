@@ -343,9 +343,10 @@ test('upgrading preserves the building identity and adjacent tiles and doubles i
   let state = preparedGame();
   const before = structuredClone(state.buildings[0]);
   state = trackerReducer(state, { type: 'buildingKind', id: before.id, kind: 'city' });
-  assert.deepEqual(state.buildings[0], { ...before, kind: 'city' });
+  assert.deepEqual(state.buildings[0], { ...before, kind: 'city', label: 'City 1' });
   assert.equal(calculateProduction(state, 6).alice.wood, 4);
   state = trackerReducer(state, { type: 'buildingKind', id: before.id, kind: 'village' });
+  assert.deepEqual(state.buildings[0], before);
   assert.equal(calculateProduction(state, 6).alice.wood, 2);
 });
 
@@ -402,7 +403,7 @@ test('each player has independent village numbering that survives upgrades and r
   assert.equal(new Set(state.buildings.map((building) => building.id)).size, 4);
   const aliceFirst = state.buildings[0].id;
   state = trackerReducer(state, { type: 'buildingKind', id: aliceFirst, kind: 'city' });
-  assert.equal(state.buildings[0].label, 'Village 1');
+  assert.equal(state.buildings[0].label, 'City 1');
   state = trackerReducer(state, { type: 'removeBuilding', id: aliceFirst });
   state = addBuilding(state, 'alice', []);
   assert.equal(state.buildings.at(-1).label, 'Village 3');
@@ -414,7 +415,7 @@ test('an already running game receives player-scoped labels without losing track
   const legacy = { ...original, buildings: original.buildings.map((building, index) => ({ ...building, label: 'Village ' + (index + 1) })) };
   delete legacy.nextVillageIndex;
   const migrated = ensureVillageIndexes(legacy);
-  assert.deepEqual(migrated.buildings.map((building) => building.label), ['Village 1', 'Village 1']);
+  assert.deepEqual(migrated.buildings.map((building) => building.label), ['Village 1', 'City 1']);
   assert.deepEqual(migrated.buildings.map(({ label: _label, ...building }) => building), original.buildings.map(({ label: _label, ...building }) => building));
   assert.equal(migrated.hexes, original.hexes);
   assert.equal(migrated.roads, original.roads);
