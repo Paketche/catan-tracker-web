@@ -62,8 +62,8 @@ the intended app; they do not indicate that a feature has been implemented.
 | B2 | Provide a way to add villages belonging to players. |
 | B3 | Display up to three adjacent production numbers underneath each village. |
 | B4 | Provide a way to distinguish individual villages without a map. The identification method is still to be chosen. |
-| B5 | Allow villages to be upgraded to cities. Change Village n to City n on upgrade; changing back restores Village n. Keep the player-scoped number. |
-| B6 | Do not offer custom names for villages or hexes. Use automatic numbered labels to distinguish them. |
+| B5 | Allow villages to be upgraded to cities. Always use Settlement A–Z as the name and show Village or City separately; upgrading does not change the name. |
+| B6 | Do not offer custom names for settlements or hexes. Use automatic lettered settlement names and numbered hex labels. |
 | B7 | Opening Add village must start a fresh dialog without retaining the previous draft. Each new hex form starts without a selected production number or resource. Editing a building loads its saved adjacent tiles. |
 | B8 | Show the resource colour alongside the number and resource name in the Add village dialog's hex choices. |
 | B9 | Place a + / Add hex tile next to the existing hex choices, matching their size, instead of a full-width Create a new hex button. |
@@ -74,7 +74,7 @@ the intended app; they do not indicate that a feature has been implemented.
 | B14 | Make all resource selection buttons the same width and height. |
 | B15 | Scope visible hex labels to each village or city: its adjacent hexes are Hex 1, Hex 2, and Hex 3. Shared physical tiles keep their internal identity. |
 | B16 | The village dialog's Adjacent hexes section shows only that village's selected hexes. A new village starts at 0/3 with no previous village's tiles or open hex editor. |
-| B17 | Scope village numbering to each player: every player's first village is Village 1, followed by Village 2, etc. |
+| B17 | Scope settlement letters to each player: every player's first settlement is Settlement A, followed by Settlement B, etc. Removing a settlement does not rename the others. |
 | B18 | When adding a hex, suggest existing hexes for reuse and show the colours of players whose buildings touch each one. Distinct tiles with identical numbers and resources must remain distinguishable. |
 | B19 | Existing-hex suggestions use a larger resource marker and smaller coloured player avatars. Show one avatar per neighbouring village or city, including repeats when one player has multiple buildings. Omit player and building names. |
 | B20 | Place neighbouring player-colour markers at the bottom right of existing-hex suggestions and display production numbers in bold. |
@@ -123,7 +123,7 @@ confirmed by the user.
 | S8 | Superseded by P4: landscape-only orientation is now a confirmed requirement. |
 | S9 | Keep the interface easy to use during a game. |
 | S10 | Select a player from the right-side list to manage their roads and buildings on the left. |
-| S11 | Give each village a stable automatic label, such as Village 1, and preserve its identity when upgraded to a city. The optional custom-name suggestion is superseded by B6. |
+| S11 | Stable lettered settlement names and separate village/city types are confirmed in B5 and B17. Custom names are excluded by B6. |
 | S12 | Record each village's adjacent productive hexes as up to three number/resource pairs, e.g. 6 wood, 9 wheat, 4 brick. Allow the same number in multiple slots because different hexes can share a number. |
 | S13 | Display the number/resource pairs as chips underneath each building card. Coastal or desert-adjacent buildings can have fewer than three productive slots. |
 | S14 | For every matching unblocked adjacent hex, award one resource for a village and two for a city; show a per-player summary after each roll. |
@@ -136,7 +136,7 @@ confirmed by the user.
 - Decide whether to show cumulative resources produced in addition to production per roll. Current hands and resource inventories are excluded by R3.
 - Whether to track road connectivity. Longest Road ownership is marked manually under Q5.
 
-The current implementation uses automatic numbered village and hex labels
+The current implementation uses automatic lettered settlement names and numbered hex labels
 to distinguish buildings and tiles. Turns advance manually
 with Next turn; entering a roll or selecting a player does not advance the turn.
 These implementation choices can be revisited.
@@ -164,8 +164,8 @@ These implementation choices can be revisited.
 - The roads panel has Mark Longest Road, enabled at five roads. Marking another player transfers the bonus. Remove Longest Road clears it, and dropping below five roads clears it automatically.
 - Played knights and Largest Army are saved with the game. Existing saved games start with zero knights without losing progress. Knights cannot be entered during setup.
 - Play knight confirms the selected player's knight and robber movement together, including newly added hexes. It does not record a roll or advance the turn. The separate 7 / Move robber action retains its roll switch and does not add a knight.
-- Villages can be added, edited, removed, and upgraded to cities. Cities can be changed back to villages to correct entries. Upgrading changes Village n to City n and changing back restores Village n, preserving the number and building identity. Existing saved city labels are updated on load. Custom village and hex name inputs are removed.
-- Village indexes are maintained separately for each player. Existing games using global labels are updated without clearing game data. Editing, upgrading, or removing a building does not renumber the remaining buildings.
+- Villages can be added, edited, removed, and upgraded to cities. Cities can be changed back to villages to correct entries. Each building is always named Settlement A, B, etc.; the card displays Village or City separately. Existing numbered labels migrate to letters on load without losing progress. Custom name inputs are removed.
+- Settlement letters are maintained separately for each player. Editing, upgrading, or removing a building does not rename the remaining buildings.
 - Each building has zero to three distinct adjacent productive hexes, displayed as number/resource chips. Hexes have shared labels and can be reused across players' buildings. Different hexes may have the same number and resource. New hexes are saved with the building; cancelling the editor discards new hexes.
 - Every opening of the building editor starts a new draft. New villages start with no selected tiles; editing a building starts with its saved tiles. New hex forms clear their number and resource selections.
 - Adjacent hexes displays only the current village's selected tiles. Add hex directly suggests saved tiles, filtered by the selected number and resource. Each suggestion shows a larger resource marker and one smaller player-colour marker per neighbouring building, without player or building names. Matching number/resource pairs do not merge distinct physical tiles; selecting a suggestion reuses its identity.

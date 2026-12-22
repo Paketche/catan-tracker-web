@@ -20,6 +20,14 @@ export function nextAvailableHexNumber(hexes: readonly Pick<HexTile, 'id'>[], st
 }
 export type Building = { id: string; playerId: string; label: string; kind: 'village' | 'city'; hexIds: string[] };
 
+export function settlementLabel(index: number): string {
+  let letters = '';
+  for (let value = index; value > 0; value = Math.floor((value - 1) / 26)) {
+    letters = String.fromCharCode(65 + (value - 1) % 26) + letters;
+  }
+  return 'Settlement ' + letters;
+}
+
 export function adjacentHexLabel(hexIds: readonly string[], id: string): string | null {
   const index = hexIds.indexOf(id);
   return index < 0 ? null : 'Hex ' + (index + 1);
@@ -88,7 +96,8 @@ export function ensureVillageIndexes(state: TrackerState): TrackerState {
   if (!state.knights) state = { ...state, knights: Object.fromEntries(state.players.map((player) => [player.id, 0])), largestArmyPlayerId: null };
   if (state.nextVillageIndex) {
     const buildings = state.buildings.map((building) => {
-      const label = building.label.replace(/^(Village|City) /, building.kind === 'city' ? 'City ' : 'Village ');
+      const index = /^(Village|City) ([1-9][0-9]*)$/.exec(building.label)?.[2];
+      const label = index ? settlementLabel(Number(index)) : building.label;
       return label === building.label ? building : { ...building, label };
     });
     return buildings.some((building, index) => building !== state.buildings[index]) ? { ...state, buildings } : state;
@@ -96,7 +105,7 @@ export function ensureVillageIndexes(state: TrackerState): TrackerState {
   const nextVillageIndex = Object.fromEntries(state.players.map((player) => [player.id, 1]));
   const buildings = state.buildings.map((building) => {
     const index = nextVillageIndex[building.playerId]++;
-    return { ...building, label: (building.kind === 'city' ? 'City ' : 'Village ') + index };
+    return { ...building, label: settlementLabel(index) };
   });
   return { ...state, buildings, nextVillageIndex };
 }
@@ -220,7 +229,7 @@ export function trackerReducer(state: TrackerState, action: TrackerAction): Trac
       if (hexIds.some((id) => !hexes.some((hex) => hex.id === id))) return state;
       const building: Building = {
         id: existing?.id ?? 'building-' + state.nextBuildingId, playerId: action.playerId,
-        label: existing?.label || 'Village ' + state.nextVillageIndex[action.playerId],
+        label: existing?.label || settlementLabel(state.nextVillageIndex[action.playerId]),
         kind: existing?.kind ?? 'village', hexIds,
       };
       return { ...state, hexes,
@@ -232,9 +241,7 @@ export function trackerReducer(state: TrackerState, action: TrackerAction): Trac
     }
     case 'buildingKind':
       if (state.phase === 'placement') return state;
-      return { ...state, buildings: state.buildings.map((building) => building.id === action.id ? { ...building, kind: action.kind,
-        label: building.label.replace(/^(Village|City) /, action.kind === 'city' ? 'City ' : 'Village '),
-      } : building) };
+      return { ...state, buildings: state.buildings.map((building) => building.id === action.id ? { ...building, kind: action.kind } : building) };
     case 'removeBuilding':
       if (state.phase === 'placement' && state.buildings.find((building) => building.id === action.id)?.playerId !== state.players[state.turnIndex].id) return state;
       return { ...state, buildings: state.buildings.filter((building) => building.id !== action.id) };

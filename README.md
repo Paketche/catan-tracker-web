@@ -23,7 +23,8 @@ screens show a prompt to rotate the device.
 - Initial placement in forward/reverse order, with one village and road per turn,
   a setup checklist, and a display of the remaining placements.
 - Player road counts, villages, city upgrades, and up to three adjacent production
-  tiles per building. Building names are numbered separately for each player.
+  tiles per building. Names are Settlement A–Z separately for each player, with
+  Village or City shown separately. Upgrading keeps the name.
 - Shared-hex suggestions with neighbouring player avatars, one per building.
   Hexes with three neighbouring buildings cannot accept a fourth.
 - Per-roll resource production, robber blocking, adding previously unentered

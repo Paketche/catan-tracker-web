@@ -343,7 +343,7 @@ test('upgrading preserves the building identity and adjacent tiles and doubles i
   let state = preparedGame();
   const before = structuredClone(state.buildings[0]);
   state = trackerReducer(state, { type: 'buildingKind', id: before.id, kind: 'city' });
-  assert.deepEqual(state.buildings[0], { ...before, kind: 'city', label: 'City 1' });
+  assert.deepEqual(state.buildings[0], { ...before, kind: 'city', label: 'Settlement A' });
   assert.equal(calculateProduction(state, 6).alice.wood, 4);
   state = trackerReducer(state, { type: 'buildingKind', id: before.id, kind: 'village' });
   assert.deepEqual(state.buildings[0], before);
@@ -387,8 +387,8 @@ test('editing a city changes its tiles while preserving its label, owner, and ki
 test('new villages use automatic labels and do not inherit the previous village’s tiles', () => {
   let state = addBuilding(playingTracker(game), 'alice', [wood.id], [wood]);
   state = addBuilding(state, 'alice', []);
-  assert.equal(state.buildings[0].label, 'Village 1');
-  assert.equal(state.buildings[1].label, 'Village 2');
+  assert.equal(state.buildings[0].label, 'Settlement A');
+  assert.equal(state.buildings[1].label, 'Settlement B');
   assert.deepEqual(state.buildings[1].hexIds, []);
   assert.equal(state.hexes[0].label, 'Hex 1');
   assert.deepEqual(state.buildings[0].hexIds, [wood.id]);
@@ -399,15 +399,15 @@ test('each player has independent village numbering that survives upgrades and r
   state = addBuilding(state, 'bob', []);
   state = addBuilding(state, 'alice', []);
   state = addBuilding(state, 'bob', []);
-  assert.deepEqual(state.buildings.map((building) => building.label), ['Village 1', 'Village 1', 'Village 2', 'Village 2']);
+  assert.deepEqual(state.buildings.map((building) => building.label), ['Settlement A', 'Settlement A', 'Settlement B', 'Settlement B']);
   assert.equal(new Set(state.buildings.map((building) => building.id)).size, 4);
   const aliceFirst = state.buildings[0].id;
   state = trackerReducer(state, { type: 'buildingKind', id: aliceFirst, kind: 'city' });
-  assert.equal(state.buildings[0].label, 'City 1');
+  assert.equal(state.buildings[0].label, 'Settlement A');
   state = trackerReducer(state, { type: 'removeBuilding', id: aliceFirst });
   state = addBuilding(state, 'alice', []);
-  assert.equal(state.buildings.at(-1).label, 'Village 3');
-  assert.equal(state.buildings.find((building) => building.playerId === 'bob').label, 'Village 1');
+  assert.equal(state.buildings.at(-1).label, 'Settlement C');
+  assert.equal(state.buildings.find((building) => building.playerId === 'bob').label, 'Settlement A');
 });
 
 test('an already running game receives player-scoped labels without losing tracker data', () => {
@@ -415,11 +415,20 @@ test('an already running game receives player-scoped labels without losing track
   const legacy = { ...original, buildings: original.buildings.map((building, index) => ({ ...building, label: 'Village ' + (index + 1) })) };
   delete legacy.nextVillageIndex;
   const migrated = ensureVillageIndexes(legacy);
-  assert.deepEqual(migrated.buildings.map((building) => building.label), ['Village 1', 'City 1']);
+  assert.deepEqual(migrated.buildings.map((building) => building.label), ['Settlement A', 'Settlement A']);
   assert.deepEqual(migrated.buildings.map(({ label: _label, ...building }) => building), original.buildings.map(({ label: _label, ...building }) => building));
   assert.equal(migrated.hexes, original.hexes);
   assert.equal(migrated.roads, original.roads);
-  assert.equal(addBuilding(migrated, 'bob', []).buildings.at(-1).label, 'Village 2');
+  assert.equal(addBuilding(migrated, 'bob', []).buildings.at(-1).label, 'Settlement B');
+  assert.equal(ensureVillageIndexes(migrated), migrated);
+});
+
+test('saved numbered settlements migrate to letters without filling gaps or changing their type', () => {
+  let state = addBuilding(playingTracker(game), 'alice', [wood.id], [wood]);
+  state = { ...state, buildings: [{ ...state.buildings[0], label: 'City 4', kind: 'city' }], nextVillageIndex: { ...state.nextVillageIndex, alice: 5 } };
+  const migrated = ensureVillageIndexes(state);
+  assert.deepEqual(migrated.buildings[0], { ...state.buildings[0], label: 'Settlement D' });
+  assert.equal(addBuilding(migrated, 'alice', []).buildings.at(-1).label, 'Settlement E');
   assert.equal(ensureVillageIndexes(migrated), migrated);
 });
 
