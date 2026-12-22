@@ -94,7 +94,7 @@ the intended app; they do not indicate that a feature has been implemented.
 | Q3 | Each city is worth 2 points. Upgrading a village replaces its 1 point with 2. |
 | Q4 | Longest Road is worth 2 points and requires at least 5 roads. |
 | Q5 | Provide a button to mark the Longest Road holder manually. |
-| Q6 | Track played knights per player with −/+ controls for manual maintenance. Keep Play knight beside the counter: it opens the robber dialog without the Record a roll of 7 option. Confirming moves the robber and adds one knight; cancelling changes neither. Manual counter changes do not move the robber. |
+| Q6 | Track played knights per player with −/+ controls for manual maintenance. Put Play knight below the counter, right-aligned beside Largest Army status, matching the Longest Road layout. It opens the robber dialog without the Record a roll of 7 option. Confirming moves the robber and adds one knight; cancelling changes neither. Manual counter changes do not move the robber. |
 | Q7 | Largest Army gives 2 points at a minimum of 3 played knights. Award it automatically; the holder retains it on ties and a higher count takes it. Corrections recalculate ownership; tied leaders without a holder remain unclaimed. |
 
 ## 6. Roll entry and resource production

@@ -61,9 +61,8 @@ export function TrackerScreen({ state, dispatch, onExit }: { state: TrackerState
       </section>
       {!placing && <section className="panel"><div className="panel-heading"><h2 className="with-avatar"><Avatar player={selected} />{selected.name}’s knights</h2>
         <div className="actions"><button className="icon-button" aria-label={'Remove a played knight for ' + selected.name} disabled={state.knights[selectedId] === 0} onClick={() => dispatch({ type: 'knights', playerId: selectedId, amount: -1 })}>−</button>
-          <strong className="road-count" aria-label={selected.name + ' played knights'}>{state.knights[selectedId]}</strong><button className="icon-button" aria-label={'Add a played knight for ' + selected.name} onClick={() => dispatch({ type: 'knights', playerId: selectedId, amount: 1 })}>+</button>
-          <Button onClick={() => setRobber({ knightPlayerId: selectedId })}>Play knight</Button></div>
-      </div><small>Largest Army · {armyHolder ? armyHolder.name + ' (+2 points)' : 'Unclaimed'}</small>
+          <strong className="road-count" aria-label={selected.name + ' played knights'}>{state.knights[selectedId]}</strong><button className="icon-button" aria-label={'Add a played knight for ' + selected.name} onClick={() => dispatch({ type: 'knights', playerId: selectedId, amount: 1 })}>+</button></div>
+      </div><div className="panel-heading"><small>Largest Army · {armyHolder ? armyHolder.name + ' (+2 points)' : 'Unclaimed'}</small><Button onClick={() => setRobber({ knightPlayerId: selectedId })}>Play knight</Button></div>
         <small>Count knights played. At least 3 are needed. The holder keeps the bonus on a tie.</small>
       </section>}
       <div className="panel-heading"><h2>Villages & cities</h2><Button disabled={!canEdit || placing && buildings.length >= progress.requiredCount} onClick={() => openEditor(null)}>+ Add village</Button></div>
