@@ -14,6 +14,7 @@ the intended app; they do not indicate that a feature has been implemented.
 | P4 | The app must be used only in landscape orientation on iPad. |
 | P5 | Represent players with coloured avatars instead of plain colour boxes. |
 | P6 | Host the web app on GitHub Pages. |
+| P7 | Add dark mode throughout the app, keeping text readable and player and resource colours distinguishable. |
 
 ## 2. Game setup
 
@@ -33,6 +34,7 @@ the intended app; they do not indicate that a feature has been implemented.
 | G12 | Tapping the drag handle or holding it without moving must leave the player order unchanged. Reordering requires dragging to a different position. |
 | G13 | Hide Add player while the on-screen keyboard is open, and show it again when the keyboard closes. |
 | G14 | Hide Add player when six players are present; do not replace it with a spots-filled message. |
+| G15 | Expand the player colour picker with more colours beyond the existing six, and use the selected colours consistently for player avatars throughout the app. |
 
 ### Opening placement phase
 
@@ -44,6 +46,7 @@ the intended app; they do not indicate that a feature has been implemented.
 | T4 | Clearly display that the game is in the setup phase. |
 | T5 | Allow rolling only after the placement phase is complete. |
 | T6 | Show setup progress in the placement order. The current implementation lists only remaining placements and highlights the current player. |
+| T7 | TODO: During the second (reverse-order) placement pass, show the starting resources each player receives from their newly placed village: one resource from each adjacent productive hex, regardless of its production number. Desert hexes award nothing. The first placement pass awards no resources. This summary does not track the player's hand or resource inventory. |
 
 ## 3. In-game layout
 
@@ -55,12 +58,13 @@ the intended app; they do not indicate that a feature has been implemented.
 | L4 | The app does not model or display a board map. |
 | L5 | Put a compact robber section below the number pad. The grey pawn-shaped robber icon/title and blocked hex share one row. Keep neighbouring avatars on the hex; omit the separate affected-player list. Place a full-width Move robber button underneath. |
 | L6 | The right third scrolls vertically as a whole. Cap the players section at 320px and prevent it from shrinking under the roll and robber panels; longer player lists scroll inside the cap. |
+| L7 | Add a visible in-game timer or chronometer (stopwatch). |
 
 ## 4. Roads, villages, and cities
 
 | ID | Confirmed requirement |
 | --- | --- |
-| B1 | Provide a way to add roads and track each player's road count. |
+| B1 | Provide a way to track each player's roads; the road section's displayed count must follow B27. |
 | B2 | Provide a way to add villages belonging to players. |
 | B3 | Display up to three adjacent production numbers underneath each village. |
 | B4 | Provide a way to distinguish individual villages without a map. The identification method is still to be chosen. |
@@ -86,6 +90,8 @@ the intended app; they do not indicate that a feature has been implemented.
 | B24 | Show neighbouring player avatars on the hexes displayed in village/city cards, at the bottom right, one per building touching that hex. |
 | B25 | Settlement cards show only Village or City as their type; omit the resource per tile statement. |
 | B26 | Add Desert as a hex type in village and robber Add hex dialogs. Deserts have no production number or resource payout. Allow one distinct desert in 3–4-player games and two in 5–6-player games. Reuse existing deserts and show neighbouring avatars; each desert still supports at most three settlements. |
+| B27 | The roads section must show each player's longest continuous road length instead of the total number of road pieces used. |
+| B28 | TODO: Use wheat's current colour (#b38a2e) for brick, and yellow for wheat. Apply these resource colours consistently throughout the app. |
 
 ## 5. Points
 
@@ -98,6 +104,7 @@ the intended app; they do not indicate that a feature has been implemented.
 | Q5 | Provide a button to mark the Longest Road holder manually. |
 | Q6 | Track played knights per player with −/+ controls for manual maintenance. Put Play knight below the counter, right-aligned beside Largest Army status, matching the Longest Road layout. It opens the robber dialog without the Record a roll of 7 option. Confirming moves the robber and adds one knight; cancelling changes neither. Manual counter changes do not move the robber. |
 | Q7 | Largest Army gives 2 points at a minimum of 3 played knights. Award it automatically; the holder retains it on ties and a higher count takes it. Corrections recalculate ownership; tied leaders without a holder remain unclaimed. |
+| Q8 | TODO: Show a brief confetti celebration after the user confirms End game. Cancelling must not trigger confetti. Respect reduced-motion preferences and keep the celebration from blocking interaction. |
 
 ## 6. Roll entry and resource production
 
@@ -109,10 +116,13 @@ the intended app; they do not indicate that a feature has been implemented.
 | R4 | The robber dialog suggests entered building hexes, sorted by production number ascending, followed by deserts. Show the number, resource name, and resource colour; deserts have no number. Omit hex names. |
 | R5 | Use the same tile cards in the robber dialog as the existing-hex suggestions in Add village: bold numbers, larger resource markers, and smaller player-colour markers at the bottom right, one per neighbouring building. |
 | R6 | Put an Add hex tile at the end of the robber's hex choices, using the same number/resource controls and Add/Cancel actions as the village dialog. |
-| R7 | Highlight the latest recorded roll's number-pad button with a different colour. Undo restores the previous roll's highlight; no roll or a 7 leaves all number buttons unselected. Repeated taps still record separate rolls. |
+| R7 | Highlight the latest recorded roll's number-pad button with a different colour. Undo restores the previous roll's highlight; no roll or a 7 leaves all number buttons unselected. Next turn clears the highlight as specified in R11. Repeated taps still record separate rolls. |
 | R8 | Move robber opens its dialog with recording a 7 off by default; the switch remains available to record a roll of 7. The robber panel shows the blocked tile's number/resource and neighbouring avatars, without a separate affected-player list. Desert shows no production blocked. |
 | R9 | For each roll, display would-be resources blocked by the robber crossed out with Blocked by robber. Show received resources normally, including when a player receives some resources and loses others. Save blocked amounts with the roll so later edits cannot change past results. Rolls of 7 show no blocked resource awards. |
 | R10 | Title the roll results as Player name Rolled: N, using the player who recorded that roll. Advancing turns or selecting another player must not change the saved roller's name. |
+| R11 | Clicking Next turn must clear the displayed roll summary, including the roller/result heading and received and blocked resource amounts. Remove the accent colour from the previously highlighted numpad button so all numbers return to their default appearance and the new turn starts with an empty roll section. Keep recorded roll history available for undo. |
+| R12 | TODO: Disable Next turn until a roll has been recorded for the current turn. A recorded 7 counts as a roll; moving the robber or playing a knight without recording a roll does not. A previous turn's roll does not satisfy this requirement. If all rolls for the current turn are undone, disable Next turn again. |
+| R13 | TODO: The robber must move to a different hex. Show its current hex as unavailable in the robber dialog and prevent confirming it as the destination. Apply this rule to Move robber, recorded rolls of 7, and Play knight. Compare hex identity, since distinct hexes may share the same number and resource. |
 
 ## 7. Proposed details to review
 
@@ -138,9 +148,14 @@ confirmed by the user.
 | S15 | Provide Undo Last Roll to correct accidental entries. Consecutive identical rolls must still be allowed. |
 | S16 | Provide a separate robber action outside the number pad to handle rolls of 7 and robber moves caused by knights. |
 | S17 | Identify a shared hex once and reuse it across buildings, so moving the robber blocks production for every building touching that hex. |
+| S18 | Explore a TV mode with large, readable player names, colours, scores, current turn, latest roll and resource results, robber status, and timer if available. Prefer a display-only view while the iPad remains the controller. |
+| S19 | Explore keyboard actions: Tab/Shift+Tab navigate controls, Enter/Space activate the focused button, and Escape cancels dialogs. Preserve visible focus and return focus to the opening control when a dialog closes. |
+| S20 | Consider shortcuts N for Next turn, U for Undo last roll, R for Move robber, K for Play knight, and ? for shortcut help. Shortcuts must respect the same availability rules as buttons, ignore held-key repeats, and remain inactive while typing or while another dialog is open. Consider an explicit roll-entry field accepting 2–12 with Enter to confirm; 7 opens the robber dialog before recording. |
 
 ## 8. Decisions still to make
 
+- For L7, choose a countdown timer or elapsed-time stopwatch, and whether it measures each turn or the whole game.
+- For S18, choose screen mirroring or a separate synchronized TV browser. Mirroring shares the iPad screen; an independent TV view requires a way to connect devices and synchronize game state, which currently stays local to one browser.
 - Decide whether to show cumulative resources produced in addition to production per roll. Current hands and resource inventories are excluded by R3.
 - Whether to track road connectivity. Longest Road ownership is marked manually under Q5.
 

@@ -5,7 +5,7 @@ import { TurnTimer } from './TurnTimer';
 import { adjacentHexLabel, calculatePoints, currentTurnRoll, DICE_NUMBERS, hexNeighbours, placementOrder, placementProgress, RESOURCES, trackerReducer, type Building, type ResourceCounts, type TrackerAction, type TrackerState } from './tracker';
 import { Avatar, Button, HexCard, RobberIcon } from './ui';
 
-const SECTION_TABS = [{ id: 'roads', label: 'Roads' }, { id: 'knights', label: 'Knights' }, { id: 'settlements', label: 'Settlements' }] as const;
+const SECTION_TABS = [{ id: 'settlements', label: 'Settlements' }, { id: 'roads', label: 'Roads' }, { id: 'knights', label: 'Knights' }] as const;
 type SectionTab = typeof SECTION_TABS[number]['id'];
 
 function Production({ counts, blocked }: { counts: ResourceCounts; blocked?: ResourceCounts }) {
@@ -57,9 +57,10 @@ export function TrackerScreen({ state, dispatch, onExit, themeControl }: { state
   return <>
     <header><div className="heading"><span className="eyebrow">{placing ? 'Setup phase · Placement ' + (state.placementStep + 1) + '/' + state.players.length * 2 : 'Playing · Turn ' + state.turnNumber}</span>
       <h1>{active.name}’s {placing ? 'placement' : 'turn'}</h1></div>
-      {!placing && state.turnTimer?.deadline != null && <TurnTimer key={state.turnNumber} deadline={state.turnTimer.deadline} acknowledged={state.turnTimer.acknowledged}
-        playerName={active.name} dialogOpen={!!editor || !!robber} onNext={advance} onAcknowledge={() => dispatch({ type: 'acknowledgeTurnTimer' })} />}
       {themeControl}
+      {!placing && state.turnTimer?.deadline != null && <TurnTimer key={state.turnNumber + ':' + state.turnTimer.deadline + ':' + state.turnTimer.pausedRemainingMs} deadline={state.turnTimer.deadline} acknowledged={state.turnTimer.acknowledged}
+        pausedRemainingMs={state.turnTimer.pausedRemainingMs} onToggle={() => dispatch({ type: 'toggleTurnTimer' })}
+        playerName={active.name} dialogOpen={!!editor || !!robber} onNext={advance} onAcknowledge={() => dispatch({ type: 'acknowledgeTurnTimer' })} />}
       <Button disabled={placing && !progress.ready} onClick={advance}>{placing ? state.placementStep === state.players.length * 2 - 1 ? 'Start rolling' : 'Next placement' : 'Next turn'}</Button>
       <Button secondary onClick={() => { if (window.confirm('End this game and return to the lobby? Roads, buildings, and roll history will be cleared.')) onExit(); }}>End game</Button>
     </header>
@@ -75,7 +76,7 @@ export function TrackerScreen({ state, dispatch, onExit, themeControl }: { state
       {!placing && (last ? <section className="panel"><div className="panel-heading"><h2>{roller?.name} Rolled: {last.total}</h2><div className="actions">
         {last.total === 7 && <Button onClick={() => setRobber({ sourceRollId: last.id })}>Move robber</Button>}<Button secondary onClick={() => dispatch({ type: 'undoRoll' })}>Undo roll</Button></div></div>
         <p>{last.total === 7 ? 'Robber roll — no resources produced.' : 'Resources produced by this roll'}</p>
-        {state.players.map((player) => <div className="production-row" key={player.id}><div className="production-player"><Avatar player={player} /><strong>{player.name}</strong></div><Production counts={last.production[player.id]} blocked={last.blockedProduction?.[player.id]} /></div>)}
+        {last.total !== 7 && state.players.map((player) => <div className="production-row" key={player.id}><div className="production-player"><Avatar player={player} /><strong>{player.name}</strong></div><Production counts={last.production[player.id]} blocked={last.blockedProduction?.[player.id]} /></div>)}
       </section> : <section className="panel no-roll" role="status"><strong>{active.name} has not rolled yet.</strong></section>)}
       <div className="section-tabs" role="tablist" aria-label="Player sections" onKeyDown={navigateTabs}>{SECTION_TABS.map((tab) => <button key={tab.id} type="button" role="tab"
         id={tabId + '-' + tab.id + '-tab'} aria-controls={tabId + '-' + tab.id + '-panel'} aria-selected={activeSection === tab.id} tabIndex={activeSection === tab.id ? 0 : -1}

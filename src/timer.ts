@@ -2,7 +2,7 @@ export const DEFAULT_TURN_SECONDS = 120;
 export const MIN_TURN_SECONDS = 60;
 export const MAX_TURN_SECONDS = 180;
 export const TURN_SECONDS_STEP = 10;
-export type TurnTimerState = { durationSeconds: number; deadline: number | null; acknowledged: boolean };
+export type TurnTimerState = { durationSeconds: number; deadline: number | null; acknowledged: boolean; pausedRemainingMs?: number };
 
 export function validTurnDuration(value: unknown): value is number {
   return typeof value === 'number' && Number.isInteger(value) && value >= MIN_TURN_SECONDS && value <= MAX_TURN_SECONDS && value % TURN_SECONDS_STEP === 0;
@@ -14,7 +14,7 @@ export function normalizeTurnDuration(value: unknown): number {
 }
 
 export function startTurnTimer(timer: TurnTimerState | undefined, now = Date.now()): TurnTimerState | undefined {
-  return timer ? { ...timer, deadline: now + timer.durationSeconds * 1000, acknowledged: false } : undefined;
+  return timer ? { ...timer, deadline: now + timer.durationSeconds * 1000, acknowledged: false, pausedRemainingMs: undefined } : undefined;
 }
 
 export function remainingTurnSeconds(deadline: number, now: number): number {

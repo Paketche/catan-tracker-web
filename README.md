@@ -31,6 +31,8 @@ screens show a prompt to rotate the device.
   Setup placements are untimed; Start rolling starts the first countdown, and
   Next turn restarts it. At zero, choose Next turn or OK to finish the current
   turn. Countdown deadlines and dismissed alerts survive reloads.
+  Tap the timer to pause or resume it; its icon shows the available action.
+  Paused time survives reloads, and each new turn starts running automatically.
 - Manually entered longest continuous road lengths, villages, city upgrades, and up to three adjacent production
   tiles per building. Names are Settlement A–Z separately for each player, with
   Village or City shown separately. Upgrading keeps the name.

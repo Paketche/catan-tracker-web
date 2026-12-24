@@ -179,6 +179,7 @@ export type TrackerAction =
   | { type: 'undoRoll' }
   | { type: 'nextTurn' }
   | { type: 'acknowledgeTurnTimer' }
+  | { type: 'toggleTurnTimer' }
   | { type: 'robber'; hexId: string | null; recordSeven: boolean; newHexes?: HexTile[]; sourceRollId?: number };
 
 export function currentTurnRoll(state: Pick<TrackerState, 'phase' | 'turnNumber' | 'turnIndex' | 'players' | 'rolls'>): Roll | undefined {
@@ -298,8 +299,16 @@ export function trackerReducer(state: TrackerState, action: TrackerAction): Trac
       return { ...state, turnIndex: (state.turnIndex + 1) % state.players.length, turnNumber: state.turnNumber + 1, turnTimer: startTurnTimer(state.turnTimer) };
     }
     case 'acknowledgeTurnTimer':
-      if (!state.turnTimer || state.turnTimer.deadline === null || state.turnTimer.deadline > Date.now() || state.turnTimer.acknowledged) return state;
+      if (!state.turnTimer || state.turnTimer.deadline === null || state.turnTimer.pausedRemainingMs !== undefined || state.turnTimer.deadline > Date.now() || state.turnTimer.acknowledged) return state;
       return { ...state, turnTimer: { ...state.turnTimer, acknowledged: true } };
+    case 'toggleTurnTimer': {
+      const timer = state.turnTimer;
+      if (state.phase !== 'playing' || !timer || timer.deadline === null) return state;
+      const now = Date.now();
+      if (timer.pausedRemainingMs !== undefined) return { ...state, turnTimer: { ...timer, deadline: now + timer.pausedRemainingMs, pausedRemainingMs: undefined } };
+      if (timer.deadline <= now) return state;
+      return { ...state, turnTimer: { ...timer, pausedRemainingMs: timer.deadline - now } };
+    }
     case 'robber': {
       if (state.phase === 'placement') return state;
       if (action.sourceRollId !== undefined && (action.recordSeven || currentTurnRoll(state)?.id !== action.sourceRollId || currentTurnRoll(state)?.total !== 7)) return state;
