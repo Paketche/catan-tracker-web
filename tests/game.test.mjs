@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { applyPlayerDrop, choosePlayerColour, lobbyError, PLAYER_COLOURS, startGame } from '../src/game.ts';
 
-const players = PLAYER_COLOURS.map((colour, index) => ({
+const players = PLAYER_COLOURS.slice(0, 6).map((colour, index) => ({
   id: 'player-' + index, name: 'Player ' + index, colour: colour.id,
 }));
 
@@ -49,7 +49,7 @@ test('accepts every supported player count and rejects counts outside 3–6', ()
 test('requires nonblank names and a valid unique colour for every player', () => {
   const valid = players.slice(0, 3);
   assert.match(lobbyError([{ ...valid[0], name: '   ' }, ...valid.slice(1)]), /name/);
-  assert.match(lobbyError([{ ...valid[0], colour: 'purple' }, ...valid.slice(1)]), /colour/);
+  assert.match(lobbyError([{ ...valid[0], colour: 'invalid-colour' }, ...valid.slice(1)]), /colour/);
   assert.match(lobbyError([{ ...valid[0], colour: valid[1].colour }, ...valid.slice(1)]), /different colour/);
   assert.throws(() => startGame([{ ...valid[0], name: '' }, ...valid.slice(1)], true), /name/);
 });

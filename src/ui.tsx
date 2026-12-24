@@ -53,9 +53,11 @@ export function HexCard({ hex, neighbours = [], onClick, selected = false, label
 }) {
   const resource = HEX_RESOURCES.find((resource) => resource.id === hex.resource)!;
   const content = <>
-    {label && <span className="hex-label">{label}{blocked ? ' · ROBBER' : ''}</span>}
-    <div className="hex-resource"><span className="resource-dot large" style={{ backgroundColor: resource.colour }} />
-      <span>{hex.resource === 'desert' ? <strong>Desert</strong> : <><strong>{hex.number}</strong> · {resource.name}</>}</span></div>
+    {label && <span className="hex-label">{label}</span>}
+    <div className="hex-resource">{(hex.resource !== 'desert' || blocked) && <span className="hex-number-row">
+      {hex.resource !== 'desert' && <strong className="hex-number">{hex.number}</strong>}{blocked && <RobberIcon />}
+    </span>}
+      <span className="hex-resource-type"><span className="resource-dot large" style={{ backgroundColor: resource.colour }} />{resource.name}</span></div>
     <Neighbours neighbours={neighbours} />
   </>;
   const className = 'hex-card' + (selected ? ' selected' : '') + (blocked ? ' blocked' : '');

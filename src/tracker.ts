@@ -1,6 +1,8 @@
 import type { Player, StartedGame } from './game';
+import { DEFAULT_TURN_SECONDS, startTurnTimer, validTurnDuration, type TurnTimerState } from './timer.ts';
 
 export const ROLL_NUMBERS = [2, 3, 4, 5, 6, 8, 9, 10, 11, 12] as const;
+export const DICE_NUMBERS = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] as const;
 export const RESOURCES = [
   { id: 'wood', name: 'Wood', colour: '#447955' },
   { id: 'brick', name: 'Brick', colour: '#b46443' },
@@ -50,10 +52,12 @@ export function adjacentHexes(hexes: readonly HexTile[], hexIds: readonly string
 }
 export type Roll = {
   id: number; total: number; playerId: string; production: Record<string, ResourceCounts>;
+  turnNumber?: number;
   blockedProduction?: Record<string, ResourceCounts>;
   robberBefore: { hexId: string | null; sourceRollId: number | null };
 };
 export type TrackerState = {
+  turnTimer?: TurnTimerState;
   phase: 'placement' | 'playing'; placementStep: number;
   players: Player[]; roads: Record<string, number>; buildings: Building[]; hexes: HexTile[];
   longestRoadPlayerId: string | null;
@@ -91,8 +95,9 @@ export function emptyResources(): ResourceCounts {
   return { wood: 0, brick: 0, sheep: 0, wheat: 0, ore: 0 };
 }
 
-export function createTracker(game: StartedGame): TrackerState {
+export function createTracker(game: StartedGame, turnDurationSeconds = DEFAULT_TURN_SECONDS): TrackerState {
   return {
+    turnTimer: { durationSeconds: validTurnDuration(turnDurationSeconds) ? turnDurationSeconds : DEFAULT_TURN_SECONDS, deadline: null, acknowledged: false },
     phase: 'placement', placementStep: 0,
     players: game.players.map((player) => ({ ...player })),
     roads: Object.fromEntries(game.players.map((player) => [player.id, 0])),
@@ -173,7 +178,13 @@ export type TrackerAction =
   | { type: 'roll'; total: number }
   | { type: 'undoRoll' }
   | { type: 'nextTurn' }
-  | { type: 'robber'; hexId: string | null; recordSeven: boolean; newHexes?: HexTile[] };
+  | { type: 'acknowledgeTurnTimer' }
+  | { type: 'robber'; hexId: string | null; recordSeven: boolean; newHexes?: HexTile[]; sourceRollId?: number };
+
+export function currentTurnRoll(state: Pick<TrackerState, 'phase' | 'turnNumber' | 'turnIndex' | 'players' | 'rolls'>): Roll | undefined {
+  const last = state.rolls.at(-1);
+  return state.phase === 'playing' && last?.turnNumber === state.turnNumber && last.playerId === state.players[state.turnIndex].id ? last : undefined;
+}
 
 function recordRoll(state: TrackerState, total: number, robberBefore = { hexId: state.robberHexId, sourceRollId: state.robberSourceRollId }): TrackerState {
   if (state.phase === 'placement') return state;
@@ -184,7 +195,7 @@ function recordRoll(state: TrackerState, total: number, robberBefore = { hexId: 
     Object.fromEntries(RESOURCES.map(({ id }) => [id, potential[player.id][id] - production[player.id][id]])) as ResourceCounts,
   ]));
   return { ...state, nextRollId: state.nextRollId + 1, rolls: [...state.rolls, {
-    id: state.nextRollId, total, playerId: state.players[state.turnIndex].id,
+    id: state.nextRollId, total, playerId: state.players[state.turnIndex].id, turnNumber: state.turnNumber,
     production, blockedProduction, robberBefore,
   }] };
 }
@@ -277,21 +288,28 @@ export function trackerReducer(state: TrackerState, action: TrackerAction): Trac
       if (state.phase === 'placement') {
         if (!placementProgress(state).ready) return state;
         const nextStep = state.placementStep + 1;
-        if (nextStep === state.players.length * 2) return { ...state, phase: 'playing', placementStep: nextStep, turnIndex: 0, turnNumber: 1 };
+        if (nextStep === state.players.length * 2) return { ...state, phase: 'playing', placementStep: nextStep, turnIndex: 0, turnNumber: 1, turnTimer: startTurnTimer(state.turnTimer),
+          // Each player has at least one connected road; the two setup pieces may be separate.
+          roads: Object.fromEntries(state.players.map((player) => [player.id, 1])),
+        };
         const nextPlayerId = placementOrder(state.players)[nextStep];
         return { ...state, placementStep: nextStep, turnIndex: state.players.findIndex((player) => player.id === nextPlayerId) };
       }
-      return { ...state, turnIndex: (state.turnIndex + 1) % state.players.length, turnNumber: state.turnNumber + 1 };
+      return { ...state, turnIndex: (state.turnIndex + 1) % state.players.length, turnNumber: state.turnNumber + 1, turnTimer: startTurnTimer(state.turnTimer) };
     }
+    case 'acknowledgeTurnTimer':
+      if (!state.turnTimer || state.turnTimer.deadline === null || state.turnTimer.deadline > Date.now() || state.turnTimer.acknowledged) return state;
+      return { ...state, turnTimer: { ...state.turnTimer, acknowledged: true } };
     case 'robber': {
       if (state.phase === 'placement') return state;
+      if (action.sourceRollId !== undefined && (action.recordSeven || currentTurnRoll(state)?.id !== action.sourceRollId || currentTurnRoll(state)?.total !== 7)) return state;
       const newHexes = action.newHexes ?? [];
       if (newHexes.some((hex) => !validHex(hex) || !/^hex-[1-9][0-9]*$/.test(hex.id)
         || state.hexes.some((saved) => saved.id === hex.id)) || new Set(newHexes.map((hex) => hex.id)).size !== newHexes.length) return state;
       const hexes = [...state.hexes, ...newHexes.map((hex) => ({ ...hex, label: 'Hex ' + Number(hex.id.slice(4)) }))];
       if (hexes.filter((hex) => hex.resource === 'desert').length > desertLimit(state.players.length)) return state;
       if (action.hexId !== null && !hexes.some((hex) => hex.id === action.hexId)) return state;
-      const changed = { ...state, hexes, robberHexId: action.hexId, robberSourceRollId: action.recordSeven ? state.nextRollId : null,
+      const changed = { ...state, hexes, robberHexId: action.hexId, robberSourceRollId: action.recordSeven ? state.nextRollId : action.sourceRollId ?? null,
         robberHexIds: [...(state.robberHexIds ?? []), ...newHexes.map((hex) => hex.id)],
         nextHexId: Math.max(state.nextHexId, ...newHexes.map((hex) => Number(hex.id.slice(4)) + 1)),
       };

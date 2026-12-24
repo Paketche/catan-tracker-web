@@ -6,6 +6,9 @@ import { applyPlayerDrop, choosePlayerColour, lobbyError, PLAYER_COLOURS, startG
 import { createTracker, ensureVillageIndexes, trackerReducer, type TrackerState } from './tracker';
 import { TrackerScreen } from './TrackerScreen';
 import { Avatar, Button, Dialog } from './ui';
+import { useTheme } from './theme';
+import { ThemeControl } from './ThemeControl';
+import { MAX_TURN_SECONDS, MIN_TURN_SECONDS, TURN_SECONDS_STEP, normalizeTurnDuration } from './timer';
 import './App.css';
 
 const STORAGE_KEY = 'catan-tracker-web-v1';
@@ -17,7 +20,7 @@ function reportStorageFailure(failed: boolean) {
   if (storageFailed === failed) return;
   storageFailed = failed; storageListeners.forEach((listener) => listener());
 }
-type Saved = { version: number; players: Player[]; randomized: boolean; tracker: TrackerState | null };
+type Saved = { version: number; players: Player[]; randomized: boolean; tracker: TrackerState | null; turnDurationSeconds?: number };
 function validPlayers(value: unknown): value is Player[] {
   return Array.isArray(value) && value.length >= 3 && value.length <= 6 && value.every((player) =>
     typeof player?.id === 'string' && typeof player.name === 'string' && PLAYER_COLOURS.some((colour) => colour.id === player.colour));
@@ -33,6 +36,7 @@ function readSaved(): Saved | null {
   } catch { return null; }
 }
 const saved = readSaved();
+const savedDuration = normalizeTurnDuration(saved?.turnDurationSeconds);
 const initialPlayers: Player[] = PLAYER_COLOURS.slice(0, 3).map((colour, index) => ({ id: 'player-' + (index + 1), name: '', colour: colour.id }));
 
 function LobbyPlayer({ player, index, removable, onName, onColour, onRemove }: {
@@ -49,8 +53,11 @@ function LobbyPlayer({ player, index, removable, onName, onColour, onRemove }: {
 }
 
 export default function App() {
+  const { dark, changeTheme } = useTheme();
+  const themeControl = <ThemeControl dark={dark} onChange={(dark) => changeTheme(dark ? 'dark' : 'light')} />;
   const [players, setPlayers] = useState(saved?.players ?? initialPlayers);
   const [randomized, setRandomized] = useState(saved?.randomized ?? false);
+  const [turnDurationSeconds, setTurnDurationSeconds] = useState(savedDuration);
   const [tracker, setTracker] = useState<TrackerState | null>(saved?.tracker ? ensureVillageIndexes(saved.tracker) : null);
   const [colourPlayer, setColourPlayer] = useState<string | null>(null);
   const [keyboard, setKeyboard] = useState(false);
@@ -59,9 +66,9 @@ export default function App() {
   const error = lobbyError(players);
   const chosen = players.find((player) => player.id === colourPlayer);
   useEffect(() => {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 1, players, randomized, tracker })); reportStorageFailure(false); }
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 1, players, randomized, tracker, turnDurationSeconds })); reportStorageFailure(false); }
     catch { reportStorageFailure(true); }
-  }, [players, randomized, tracker]);
+  }, [players, randomized, tracker, turnDurationSeconds]);
   useEffect(() => {
     const viewport = window.visualViewport;
     const update = () => setKeyboard(!!viewport && document.documentElement.clientHeight - viewport.height > 120);
@@ -77,10 +84,10 @@ export default function App() {
     if (colour && players.length < 6) setPlayers((players) => [...players, { id: crypto.randomUUID(), name: '', colour: colour.id }]);
   }
   return <>
-    <div className="rotate-notice"><strong>Catan Tracker</strong><p>Turn your iPad to landscape to play.</p></div>
+    <div className="rotate-notice"><strong>Catan Tracker</strong><p>Turn your iPad to landscape to play.</p>{themeControl}</div>
     <main>{savingError && <div role="status" className="storage-notice">This browser could not save the game. Keep this page open to retain your progress.</div>}
-      {tracker ? <TrackerScreen state={tracker} dispatch={(action) => setTracker((state) => state ? trackerReducer(state, action) : state)} onExit={() => setTracker(null)} />
-        : <><header><div className="heading"><span className="eyebrow">Catan Tracker</span><h1>Gather your players</h1><p>Choose your colours. Set the order. Let’s play.</p></div><span className="player-count">{players.length} / 6 players</span></header>
+      {tracker ? <TrackerScreen state={tracker} dispatch={(action) => setTracker((state) => state ? trackerReducer(state, action) : state)} onExit={() => setTracker(null)} themeControl={themeControl} />
+        : <><header><div className="heading"><span className="eyebrow">Catan Tracker</span><h1>Gather your players</h1><p>Choose your colours. Set the order. Let’s play.</p></div>{themeControl}<span className="player-count">{players.length} / 6 players</span></header>
           <div className="lobby-columns"><section className="lobby-left"><div><h2>Players</h2><p>Drag the ≡ handle to reorder. Tap a colour to change it.</p></div>
             <div className="lobby-list"><DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={dragEnd}><SortableContext items={players.map((player) => player.id)} strategy={verticalListSortingStrategy}>
               {players.map((player, index) => <LobbyPlayer key={player.id} player={player} index={index} removable={players.length > 3}
@@ -91,7 +98,12 @@ export default function App() {
           </section><aside className="lobby-right"><section className="panel"><h2>Turn order</h2><label className="switch-row"><span>Randomize order</span><input type="checkbox" role="switch" checked={randomized} onChange={(event) => setRandomized(event.target.checked)} /></label>
             <p>{randomized ? 'We’ll shuffle once when you start the game.' : 'Players take turns in the order shown. Drag their handles to change it.'}</p>
             {!randomized && players.map((player, index) => <div className="order-preview" key={player.id}><span>{index + 1}</span><Avatar player={player} /><span>{player.name.trim() || 'Player ' + (index + 1)}</span></div>)}
-          </section><section className="panel"><h2>Ready to settle?</h2><p role="status">{error ?? 'Everyone is ready. Time to start your game.'}</p><Button disabled={!!error} onClick={() => { if (!error) setTracker(createTracker(startGame(players, randomized))); }}>Start Game</Button></section></aside></div>
+          </section><section className="panel"><h2>Turn timer</h2><p id="turn-time-help">Starts when rolling begins and resets for each new turn.</p>
+            <div className="turn-duration"><label htmlFor="turn-duration">Time per turn</label><output htmlFor="turn-duration">{turnDurationSeconds} seconds</output>
+              <input id="turn-duration" type="range" min={MIN_TURN_SECONDS} max={MAX_TURN_SECONDS} step={TURN_SECONDS_STEP} value={turnDurationSeconds}
+                aria-describedby="turn-time-help" aria-valuetext={turnDurationSeconds + ' seconds'} onChange={(event) => setTurnDurationSeconds(Number(event.target.value))} />
+              <div className="turn-duration-limits"><span>60s</span><span>180s</span></div></div>
+          </section><section className="panel"><h2>Ready to settle?</h2><p role="status">{error ?? 'Everyone is ready. Time to start your game.'}</p><Button disabled={!!error} onClick={() => { if (!error) setTracker(createTracker(startGame(players, randomized), turnDurationSeconds)); }}>Start Game</Button></section></aside></div>
         </>}
     </main>
     {chosen && <Dialog title="Choose a colour" onClose={() => setColourPlayer(null)}><p>Choosing a used colour swaps it with that player.</p><div className="colour-grid">{PLAYER_COLOURS.map((colour) => <button key={colour.id} className={'colour-choice' + (colour.id === chosen.colour ? ' selected' : '')} aria-pressed={colour.id === chosen.colour}

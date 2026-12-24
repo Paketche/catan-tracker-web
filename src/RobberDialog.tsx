@@ -2,9 +2,9 @@ import { useState } from 'react';
 import { desertLimit, hexNeighbours, nextAvailableHexNumber, robberHexChoices, type HexTile, type HexResource, type TrackerAction, type TrackerState } from './tracker';
 import { AddHexCard, Button, Dialog, HexCard, HexFields } from './ui';
 
-export function RobberDialog({ state, knightPlayerId, initialRecordSeven = true, onClose, onConfirm }: { state: TrackerState; knightPlayerId?: string; initialRecordSeven?: boolean; onClose: () => void; onConfirm: (action: TrackerAction) => void }) {
+export function RobberDialog({ state, knightPlayerId, sourceRollId, initialRecordSeven = true, onClose, onConfirm }: { state: TrackerState; knightPlayerId?: string; sourceRollId?: number; initialRecordSeven?: boolean; onClose: () => void; onConfirm: (action: TrackerAction) => void }) {
   const [target, setTarget] = useState(state.robberHexId);
-  const [seven, setSeven] = useState(!knightPlayerId && initialRecordSeven);
+  const [seven, setSeven] = useState(!knightPlayerId && sourceRollId === undefined && initialRecordSeven);
   const [created, setCreated] = useState<HexTile[]>([]);
   const [adding, setAdding] = useState(false);
   const [number, setNumber] = useState<number | null>(null);
@@ -20,7 +20,7 @@ export function RobberDialog({ state, knightPlayerId, initialRecordSeven = true,
     setCreated((created) => [...created, hex]); setTarget(hex.id); closeForm();
   }
   return <Dialog title="Move the robber" onClose={onClose}>
-    {!knightPlayerId && <label className="switch-row"><span>Record a roll of 7</span><input type="checkbox" role="switch" checked={seven} onChange={(event) => setSeven(event.target.checked)} /></label>}
+    {!knightPlayerId && sourceRollId === undefined && <label className="switch-row"><span>Record a roll of 7</span><input type="checkbox" role="switch" checked={seven} onChange={(event) => setSeven(event.target.checked)} /></label>}
     <p>{knightPlayerId ? 'Choose the robber’s new hex. Confirming adds one played knight for ' + state.players.find((player) => player.id === knightPlayerId)!.name + '.' : seven ? 'No resources are produced on a 7. Choose the robber’s new hex.' : 'Move the robber without recording another roll.'}</p>
     <div className="tile-grid"><button className={'hex-card desert' + (target === null ? ' selected' : '')} aria-pressed={target === null} onClick={() => setTarget(null)}>Untracked hex</button>
       {choices.map((hex) => <HexCard key={hex.id} hex={hex} neighbours={hexNeighbours(state, hex.id)} selected={target === hex.id} onClick={() => setTarget(hex.id)} />)}
@@ -29,7 +29,7 @@ export function RobberDialog({ state, knightPlayerId, initialRecordSeven = true,
     {adding && <section className="new-section"><h3>Add hex</h3><HexFields number={number} resource={resource} onNumber={setNumber} onResource={(value) => { setResource(value); if (value === 'desert') setNumber(null); }} />
       {desertFull && <small>All {desertLimit(state.players.length)} desert hexes are already added. Choose an existing desert above.</small>}
       <div className="actions"><Button disabled={!canAdd} onClick={add}>Add</Button><Button secondary onClick={closeForm}>Cancel</Button></div></section>}
-    <div className="actions"><Button disabled={adding} onClick={() => onConfirm(knightPlayerId ? { type: 'playKnight', playerId: knightPlayerId, hexId: target, newHexes: created } : { type: 'robber', hexId: target, recordSeven: seven, newHexes: created })}>{knightPlayerId ? 'Play knight' : seven ? 'Record' : 'Move robber'}</Button>
+    <div className="actions"><Button disabled={adding} onClick={() => onConfirm(knightPlayerId ? { type: 'playKnight', playerId: knightPlayerId, hexId: target, newHexes: created } : { type: 'robber', hexId: target, recordSeven: seven, newHexes: created, sourceRollId })}>{knightPlayerId ? 'Play knight' : seven ? 'Record' : 'Move robber'}</Button>
       <Button secondary onClick={onClose}>Cancel</Button></div>
   </Dialog>;
 }

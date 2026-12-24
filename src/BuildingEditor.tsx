@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { adjacentHexes, adjacentHexLabel, desertLimit, existingHexSuggestions, nextAvailableHexNumber, type Building, type HexTile, type HexResource, type TrackerAction, type TrackerState } from './tracker';
+import { adjacentHexes, adjacentHexLabel, desertLimit, existingHexSuggestions, hexNeighbours, nextAvailableHexNumber, type Building, type HexTile, type HexResource, type TrackerAction, type TrackerState } from './tracker';
 import { AddHexCard, Button, Dialog, HexCard, HexFields } from './ui';
 
 export function BuildingEditor({ state, playerId, building, onClose, onSave }: {
@@ -13,6 +13,8 @@ export function BuildingEditor({ state, playerId, building, onClose, onSave }: {
   const [number, setNumber] = useState<number | null>(null);
   const [resource, setResource] = useState<HexResource | null>(null);
   const hexes = [...state.hexes.map((hex) => updates[hex.id] ?? hex), ...created];
+  const draftBuilding: Building = { id: building?.id ?? 'building-' + state.nextBuildingId, playerId, label: building?.label ?? '', kind: building?.kind ?? 'village', hexIds: ids };
+  const neighbourState = { players: state.players, buildings: [...state.buildings.filter((item) => item.id !== building?.id), draftBuilding] };
   const suggestions = existingHexSuggestions(state, ids, number, resource, building?.id);
   const desertFull = resource === 'desert' && hexes.filter((hex) => hex.id !== editingId && hex.resource === 'desert').length >= desertLimit(state.players.length);
   const canSave = resource !== null && (resource === 'desert' || number !== null) && !desertFull;
@@ -45,13 +47,13 @@ export function BuildingEditor({ state, playerId, building, onClose, onSave }: {
     <p>Select up to three hexes, including desert. Tap an added hex to edit or remove it. Sea needs no entry.</p>
     <h3>Adjacent hexes · {ids.length}/3</h3>
     <div className="tile-grid">{adjacentHexes(hexes, ids).map((hex) => <HexCard key={hex.id} hex={hex} selected
-      label={adjacentHexLabel(ids, hex.id)} onClick={() => edit(hex)} />)}
+      label={adjacentHexLabel(ids, hex.id)} neighbours={hexNeighbours(neighbourState, hex.id)} blocked={hex.id === state.robberHexId} onClick={() => edit(hex)} />)}
       {!adding && ids.length < 3 && <AddHexCard onClick={() => { closeForm(); setAdding(true); }} />}
     </div>
     {adding && <div className="hex-editor">
       {!editingId && state.hexes.some((hex) => !ids.includes(hex.id)) && <section className="existing-section">
         <h3>Existing hexes</h3><p>Tap a tile to reuse it. Number and resource selections below filter these suggestions.</p>
-        <div className="tile-grid">{suggestions.map(({ hex, neighbours }) => <HexCard key={hex.id} hex={hex} neighbours={neighbours}
+        <div className="tile-grid">{suggestions.map(({ hex }) => <HexCard key={hex.id} hex={hex} neighbours={hexNeighbours(neighbourState, hex.id)} blocked={hex.id === state.robberHexId}
           onClick={() => { setIds((ids) => ids.length < 3 && !ids.includes(hex.id) ? [...ids, hex.id] : ids); closeForm(); }} />)}</div>
         {suggestions.length === 0 && <p>No matching existing hexes.</p>}
       </section>}

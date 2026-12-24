@@ -18,26 +18,43 @@ screens show a prompt to rotate the device.
 
 ## Features
 
+- Light and dark themes, with a sun/moon switch in the lobby and game headers.
+  The app follows your device appearance until you switch; your choice is saved locally.
 - Lobby for 3–6 named players, coloured avatars, a colour picker, touch and keyboard
   drag reordering, and a choice of list order or a one-time random shuffle.
+  Player colours include teal and purple.
 - Initial placement in forward/reverse order, with one village and road per turn,
   a setup checklist, and a display of the remaining placements.
-- Player road counts, villages, city upgrades, and up to three adjacent production
+- Configurable turn countdown with a 60–180 second slider in 10-second steps,
+  defaulting to 120 seconds.
+  Setup placements are untimed; Start rolling starts the first countdown, and
+  Next turn restarts it. At zero, choose Next turn or OK to finish the current
+  turn. Countdown deadlines and dismissed alerts survive reloads.
+- Manually entered longest continuous road lengths, villages, city upgrades, and up to three adjacent production
   tiles per building. Names are Settlement A–Z separately for each player, with
   Village or City shown separately. Upgrading keeps the name.
+- Roads, Knights, and Settlements tabs show one section at a time, with Settlements
+  selected by default. Use arrow keys, Home, or End to switch tabs. Setup keeps
+  Settlements available, with road placement controls in the setup checklist.
 - Shared-hex suggestions with neighbouring player avatars, one per building.
   Hexes with three neighbouring buildings cannot accept a fourth.
 - Desert hexes can be added or reused, with no number or resource payout.
   Games allow one desert for 3–4 players and two for 5–6 players.
 - Per-roll resource production, robber blocking, adding previously unentered
   robber tiles, undo, and fixed player turn order.
+  Each turn starts with a centered “Player Name has not rolled yet.” message;
+  the production summary shows only rolls from that turn.
+  The dice pad includes 7; its summary offers Move robber without recording
+  another roll. Undoing that 7 restores the previous robber position.
   Resources denied by the robber appear crossed out with Blocked by robber;
   both received and blocked amounts are saved with each roll.
 - A compact robber panel below the number pad shows a pawn icon and the blocked
   hex with neighbouring avatars. Move robber opens the dialog with an optional 7 roll.
-  The right column scrolls, with a capped player list that stays readable on tablets.
+  The right column scrolls; the player panel expands to show every player.
 - Points: villages 1, cities 2, and a manually marked Longest Road bonus of 2 with
-  a minimum of five roads. Played-knight counters automatically award Largest Army
+  a minimum of five connected roads. Setup road placements are tracked in the
+  setup checklist; when rolling begins, longest road lengths start at one and
+  can be adjusted to match the board. Played-knight counters automatically award Largest Army
   (+2) at three knights; the holder retains the bonus on ties.
   Play knight opens the robber dialog and adds a knight only when the move is
   confirmed. Cancelling changes neither the robber nor the knight count.

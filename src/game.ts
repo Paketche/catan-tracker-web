@@ -5,6 +5,8 @@ export const PLAYER_COLOURS = [
   { id: 'orange', name: 'Orange', hex: '#db7b27' },
   { id: 'green', name: 'Green', hex: '#447955' },
   { id: 'brown', name: 'Brown', hex: '#795240' },
+  { id: 'teal', name: 'Teal', hex: '#16877f' },
+  { id: 'purple', name: 'Purple', hex: '#8755b3' },
 ] as const;
 
 export type PlayerColour = (typeof PLAYER_COLOURS)[number]['id'];

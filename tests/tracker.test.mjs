@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { adjacentHexes, adjacentHexLabel, calculatePoints, calculateProduction, createTracker, emptyResources, ensureVillageIndexes, existingHexSuggestions, hexNeighbours, nextAvailableHexNumber, placementOrder, placementProgress, robberHexChoices, trackerReducer } from '../src/tracker.ts';
+import { adjacentHexes, adjacentHexLabel, calculatePoints, calculateProduction, createTracker, currentTurnRoll, emptyResources, ensureVillageIndexes, existingHexSuggestions, hexNeighbours, nextAvailableHexNumber, placementOrder, placementProgress, robberHexChoices, trackerReducer } from '../src/tracker.ts';
 
 const game = { randomized: false, players: [
   { id: 'alice', name: 'Alice', colour: 'red' },
@@ -11,6 +11,42 @@ const wood = { id: 'hex-1', label: 'Forest', number: 6, resource: 'wood' };
 const wheat = { id: 'hex-2', label: 'Fields', number: 9, resource: 'wheat' };
 const moreWood = { id: 'hex-3', label: 'Other forest', number: 6, resource: 'wood' };
 const desert = { id: 'hex-10', label: 'Desert', number: null, resource: 'desert' };
+
+test('current-turn rolls reset on advancement without losing history or reappearing on the next round', () => {
+  let state = playingTracker(game);
+  assert.equal(currentTurnRoll(state), undefined);
+  state = trackerReducer(state, { type: 'roll', total: 6 });
+  const first = currentTurnRoll(state);
+  assert.equal(first.turnNumber, 1);
+  state = trackerReducer(state, { type: 'roll', total: 8 });
+  assert.equal(currentTurnRoll(state).total, 8);
+  state = trackerReducer(state, { type: 'undoRoll' });
+  assert.equal(currentTurnRoll(state), first);
+  state = trackerReducer(state, { type: 'nextTurn' });
+  assert.equal(currentTurnRoll(state), undefined);
+  assert.deepEqual(state.rolls, [first]);
+  state = trackerReducer(state, { type: 'roll', total: 9 });
+  assert.equal(currentTurnRoll(state).playerId, 'bob');
+  assert.equal(currentTurnRoll(state).turnNumber, 2);
+  assert.equal(currentTurnRoll(JSON.parse(JSON.stringify(state))).total, 9);
+  state = trackerReducer(state, { type: 'undoRoll' });
+  assert.equal(currentTurnRoll(state), undefined);
+  state = trackerReducer(state, { type: 'nextTurn' });
+  state = trackerReducer(state, { type: 'nextTurn' });
+  assert.equal(state.players[state.turnIndex].id, 'alice');
+  assert.equal(currentTurnRoll(state), undefined);
+  state = trackerReducer(state, { type: 'robber', hexId: null, recordSeven: true });
+  assert.equal(currentTurnRoll(state).total, 7);
+  assert.equal(currentTurnRoll(state).turnNumber, 4);
+});
+
+test('historical rolls without turn metadata are kept without displaying them as current', () => {
+  let state = playingTracker(game);
+  state = trackerReducer(state, { type: 'roll', total: 6 });
+  delete state.rolls[0].turnNumber;
+  assert.equal(currentTurnRoll(state), undefined);
+  assert.equal(state.rolls.length, 1);
+});
 
 test('games allow one desert for three/four players and two for five/six, across both add-hex flows', () => {
   for (const count of [3, 4, 5, 6]) {
@@ -288,7 +324,7 @@ test('setup proceeds forward then backward, requiring exactly one village and ro
   assert.equal(state.turnNumber, 1);
   assert.equal(state.placementStep, 6);
   for (const player of game.players) {
-    assert.equal(state.roads[player.id], 2);
+    assert.equal(state.roads[player.id], 1);
     assert.equal(state.buildings.filter((building) => building.playerId === player.id).length, 2);
     assert.equal(calculatePoints(state)[player.id].total, 2);
   }
@@ -612,6 +648,32 @@ test('a 7 produces nothing, moves the robber, and undo restores its previous pla
   state = trackerReducer(state, { type: 'undoRoll' });
   assert.equal(state.robberHexId, wheat.id);
   assert.equal(state.rolls.length, 0);
+});
+
+test('moving the robber from a recorded 7 keeps one roll and undo restores its previous position', () => {
+  let state = trackerReducer(preparedGame(), { type: 'robber', hexId: wheat.id, recordSeven: false });
+  state = trackerReducer(state, { type: 'roll', total: 7 });
+  const roll = currentTurnRoll(state);
+  const nextRollId = state.nextRollId;
+  state = trackerReducer(state, { type: 'robber', hexId: wood.id, recordSeven: false, sourceRollId: roll.id });
+  assert.equal(state.robberHexId, wood.id);
+  assert.equal(state.robberSourceRollId, roll.id);
+  assert.equal(state.rolls.length, 1);
+  assert.equal(state.nextRollId, nextRollId);
+  assert.equal(currentTurnRoll(state), roll);
+  state = trackerReducer(JSON.parse(JSON.stringify(state)), { type: 'undoRoll' });
+  assert.equal(state.robberHexId, wheat.id);
+  assert.equal(state.rolls.length, 0);
+});
+
+test('robber moves cannot attach to another turn or to a roll other than 7', () => {
+  const nonSeven = trackerReducer(preparedGame(), { type: 'roll', total: 6 });
+  const action = { type: 'robber', hexId: wood.id, recordSeven: false, sourceRollId: nonSeven.rolls.at(-1).id };
+  assert.equal(trackerReducer(nonSeven, action), nonSeven);
+  const seven = trackerReducer(preparedGame(), { type: 'roll', total: 7 });
+  assert.equal(trackerReducer(seven, { ...action, recordSeven: true }), seven);
+  const next = trackerReducer(seven, { type: 'nextTurn' });
+  assert.equal(trackerReducer(next, action), next);
 });
 
 test('the robber can add and select an unentered hex, which stays available and can be reused by a village', () => {
