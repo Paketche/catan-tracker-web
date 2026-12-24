@@ -3,7 +3,7 @@ import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, us
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { applyPlayerDrop, choosePlayerColour, lobbyError, PLAYER_COLOURS, startGame, type Player } from './game';
-import { createTracker, ensureVillageIndexes, trackerReducer, type TrackerState } from './tracker';
+import { createTracker, ensureRobberStart, ensureVillageIndexes, trackerReducer, type TrackerState } from './tracker';
 import { TrackerScreen } from './TrackerScreen';
 import { Avatar, Button, Dialog } from './ui';
 import { useTheme } from './theme';
@@ -58,7 +58,7 @@ export default function App() {
   const [players, setPlayers] = useState(saved?.players ?? initialPlayers);
   const [randomized, setRandomized] = useState(saved?.randomized ?? true);
   const [turnDurationSeconds, setTurnDurationSeconds] = useState(savedDuration);
-  const [tracker, setTracker] = useState<TrackerState | null>(saved?.tracker ? ensureVillageIndexes(saved.tracker) : null);
+  const [tracker, setTracker] = useState<TrackerState | null>(saved?.tracker ? ensureRobberStart(ensureVillageIndexes(saved.tracker)) : null);
   const [colourPlayer, setColourPlayer] = useState<string | null>(null);
   const [keyboard, setKeyboard] = useState(false);
   const savingError = useSyncExternalStore(subscribeStorage, storageSnapshot);

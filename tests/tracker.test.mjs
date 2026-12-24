@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { adjacentHexes, adjacentHexLabel, calculatePoints, calculateProduction, createTracker, currentTurnRoll, emptyResources, ensureVillageIndexes, existingHexSuggestions, hexNeighbours, nextAvailableHexNumber, placementOrder, placementProgress, robberHexChoices, trackerReducer } from '../src/tracker.ts';
+import { adjacentHexes, adjacentHexLabel, calculatePoints, calculateProduction, createTracker, currentTurnRoll, emptyResources, ensureRobberStart, ensureVillageIndexes, existingHexSuggestions, hexNeighbours, nextAvailableHexNumber, placementOrder, placementProgress, robberHexChoices, trackerReducer } from '../src/tracker.ts';
 
 const game = { randomized: false, players: [
   { id: 'alice', name: 'Alice', colour: 'red' },
@@ -11,6 +11,42 @@ const wood = { id: 'hex-1', label: 'Forest', number: 6, resource: 'wood' };
 const wheat = { id: 'hex-2', label: 'Fields', number: 9, resource: 'wheat' };
 const moreWood = { id: 'hex-3', label: 'Other forest', number: 6, resource: 'wood' };
 const desert = { id: 'hex-10', label: 'Desert', number: null, resource: 'desert' };
+
+test('new games start the robber on a reusable desert and allocate the next tile identifier correctly', () => {
+  for (const count of [3, 4, 5, 6]) {
+    const players = Array.from({ length: count }, (_, i) => ({ id: 'p' + i, name: 'Player ' + i, colour: 'red' }));
+    let state = createTracker({ players, randomized: false });
+    const initial = state.hexes.find((hex) => hex.id === state.robberHexId);
+    assert.equal(initial.resource, 'desert');
+    assert.equal(initial.number, null);
+    assert.equal(state.hexes.length, 1);
+    assert.equal(state.nextHexId, 2);
+    assert.equal(nextAvailableHexNumber(state.hexes, state.nextHexId), 2);
+    assert.equal(robberHexChoices(state)[0], initial);
+    assert.equal(existingHexSuggestions(state, [], null, 'desert')[0].hex, initial);
+    state = addBuilding(state, players[0].id, [initial.id]);
+    assert.equal(state.buildings[0].hexIds[0], initial.id);
+    assert.equal(state.hexes.length, 1);
+  }
+});
+
+test('older untracked robber starts migrate once, reusing deserts and preserving known positions', () => {
+  const legacy = { ...playingTracker(game), hexes: [wood], nextHexId: 1 };
+  delete legacy.robberStartInitialized;
+  const migrated = ensureRobberStart(legacy);
+  assert.equal(migrated.robberHexId, 'hex-2');
+  assert.equal(migrated.hexes[1].resource, 'desert');
+  assert.equal(migrated.nextHexId, 3);
+  assert.equal(ensureRobberStart(migrated), migrated);
+  const reused = ensureRobberStart({ ...legacy, hexes: [wood, desert] });
+  assert.equal(reused.robberHexId, desert.id);
+  assert.equal(reused.hexes.length, 2);
+  const tracked = ensureRobberStart({ ...legacy, robberHexId: wood.id });
+  assert.equal(tracked.robberHexId, wood.id);
+  assert.equal(tracked.hexes.length, 1);
+  const deliberatelyUntracked = trackerReducer({ ...migrated, phase: 'playing' }, { type: 'robber', hexId: null, recordSeven: false });
+  assert.equal(ensureRobberStart(deliberatelyUntracked).robberHexId, null);
+});
 
 test('current-turn rolls reset on advancement without losing history or reappearing on the next round', () => {
   let state = playingTracker(game);
@@ -287,7 +323,8 @@ test('removing a draft hex frees its number without colliding with remaining or 
 
 function playingTracker(game) {
   const state = createTracker(game);
-  return { ...state, phase: 'playing', placementStep: state.players.length * 2 };
+  // Isolate production and tile-editing fixtures from the default setup desert.
+  return { ...state, phase: 'playing', placementStep: state.players.length * 2, hexes: [], robberHexId: null, nextHexId: 1 };
 }
 
 function addBuilding(state, playerId, hexIds, newHexes = []) {

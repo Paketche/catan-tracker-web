@@ -56,7 +56,7 @@ export function TrackerScreen({ state, dispatch, onExit, themeControl }: { state
   }
   return <>
     <header><div className="heading"><span className="eyebrow">{placing ? 'Setup phase · Placement ' + (state.placementStep + 1) + '/' + state.players.length * 2 : 'Playing · Turn ' + state.turnNumber}</span>
-      <h1>{active.name}’s {placing ? 'placement' : 'turn'}</h1></div>
+      <h1 className="with-avatar"><Avatar player={active} />{active.name}’s {placing ? 'placement' : 'turn'}</h1></div>
       {themeControl}
       {!placing && state.turnTimer?.deadline != null && <TurnTimer key={state.turnNumber + ':' + state.turnTimer.deadline + ':' + state.turnTimer.pausedRemainingMs} deadline={state.turnTimer.deadline} acknowledged={state.turnTimer.acknowledged}
         pausedRemainingMs={state.turnTimer.pausedRemainingMs} onToggle={() => dispatch({ type: 'toggleTurnTimer' })}

@@ -25,8 +25,9 @@ export function TurnTimer({ deadline, acknowledged, pausedRemainingMs, playerNam
     <button type="button" className={'turn-timer' + (expired ? ' expired' : '')} onClick={onToggle} disabled={expired} aria-pressed={paused}
       aria-label={expired ? 'Turn time expired' : paused ? 'Resume turn timer' : 'Pause turn timer'} title={expired ? 'Turn time expired' : paused ? 'Resume turn timer' : 'Pause turn timer'}>
       <span className="turn-timer-label">{paused ? 'Paused' : 'Turn time'}</span>
-      <span className="turn-timer-display"><strong role="timer" aria-label="Time remaining in turn">{time}</strong>
+      <span className="turn-timer-display">
         {!expired && <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={paused ? 'M8 5v14l11-7Z' : 'M6 5h4v14H6Zm8 0h4v14h-4Z'} /></svg>}
+        <strong role="timer" aria-label="Time remaining in turn">{time}</strong>
       </span>
     </button>
     {expired && !acknowledged && !dialogOpen && <Dialog title="Turn finished" onClose={onAcknowledge}>

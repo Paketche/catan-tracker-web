@@ -57,6 +57,7 @@ export type Roll = {
   robberBefore: { hexId: string | null; sourceRollId: number | null };
 };
 export type TrackerState = {
+  robberStartInitialized?: boolean;
   turnTimer?: TurnTimerState;
   phase: 'placement' | 'playing'; placementStep: number;
   players: Player[]; roads: Record<string, number>; buildings: Building[]; hexes: HexTile[];
@@ -103,9 +104,19 @@ export function createTracker(game: StartedGame, turnDurationSeconds = DEFAULT_T
     roads: Object.fromEntries(game.players.map((player) => [player.id, 0])),
     knights: Object.fromEntries(game.players.map((player) => [player.id, 0])), largestArmyPlayerId: null,
     nextVillageIndex: Object.fromEntries(game.players.map((player) => [player.id, 1])),
-    buildings: [], hexes: [], rolls: [], turnIndex: 0, turnNumber: 1, longestRoadPlayerId: null, robberHexIds: [],
-    robberHexId: null, robberSourceRollId: null, nextBuildingId: 1, nextHexId: 1, nextRollId: 1,
+    buildings: [], hexes: [{ id: 'hex-1', label: 'Hex 1', number: null, resource: 'desert' }], rolls: [], turnIndex: 0, turnNumber: 1, longestRoadPlayerId: null, robberHexIds: [],
+    robberHexId: 'hex-1', robberStartInitialized: true, robberSourceRollId: null, nextBuildingId: 1, nextHexId: 2, nextRollId: 1,
   };
+}
+
+export function ensureRobberStart(state: TrackerState): TrackerState {
+  if (state.robberStartInitialized) return state;
+  if (state.robberHexId !== null) return { ...state, robberStartInitialized: true };
+  const existing = state.hexes.find((hex) => hex.resource === 'desert');
+  if (existing) return { ...state, robberHexId: existing.id, robberStartInitialized: true };
+  const index = nextAvailableHexNumber(state.hexes, state.nextHexId);
+  const desert: HexTile = { id: 'hex-' + index, label: 'Hex ' + index, number: null, resource: 'desert' };
+  return { ...state, hexes: [...state.hexes, desert], robberHexId: desert.id, nextHexId: index + 1, robberStartInitialized: true };
 }
 
 export function ensureVillageIndexes(state: TrackerState): TrackerState {
