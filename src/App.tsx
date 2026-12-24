@@ -20,7 +20,7 @@ function reportStorageFailure(failed: boolean) {
   if (storageFailed === failed) return;
   storageFailed = failed; storageListeners.forEach((listener) => listener());
 }
-type Saved = { version: number; players: Player[]; randomized: boolean; tracker: TrackerState | null; turnDurationSeconds?: number };
+type Saved = { version: number; players: Player[]; randomized: boolean; tracker: TrackerState | null; turnDurationSeconds?: number; automaticRolls?: boolean };
 function validPlayers(value: unknown): value is Player[] {
   return Array.isArray(value) && value.length >= 3 && value.length <= 6 && value.every((player) =>
     typeof player?.id === 'string' && typeof player.name === 'string' && PLAYER_COLOURS.some((colour) => colour.id === player.colour));
@@ -57,6 +57,7 @@ export default function App() {
   const themeControl = <ThemeControl dark={dark} onChange={(dark) => changeTheme(dark ? 'dark' : 'light')} />;
   const [players, setPlayers] = useState(saved?.players ?? initialPlayers);
   const [randomized, setRandomized] = useState(saved?.randomized ?? true);
+  const [automaticRolls, setAutomaticRolls] = useState(saved?.automaticRolls === true);
   const [turnDurationSeconds, setTurnDurationSeconds] = useState(savedDuration);
   const [tracker, setTracker] = useState<TrackerState | null>(saved?.tracker ? ensureRobberStart(ensureVillageIndexes(saved.tracker)) : null);
   const [colourPlayer, setColourPlayer] = useState<string | null>(null);
@@ -66,9 +67,9 @@ export default function App() {
   const error = lobbyError(players);
   const chosen = players.find((player) => player.id === colourPlayer);
   useEffect(() => {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 1, players, randomized, tracker, turnDurationSeconds })); reportStorageFailure(false); }
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 1, players, randomized, tracker, turnDurationSeconds, automaticRolls })); reportStorageFailure(false); }
     catch { reportStorageFailure(true); }
-  }, [players, randomized, tracker, turnDurationSeconds]);
+  }, [players, randomized, tracker, turnDurationSeconds, automaticRolls]);
   useEffect(() => {
     const viewport = window.visualViewport;
     const update = () => setKeyboard(!!viewport && document.documentElement.clientHeight - viewport.height > 120);
@@ -103,7 +104,9 @@ export default function App() {
               <input id="turn-duration" type="range" min={MIN_TURN_SECONDS} max={MAX_TURN_SECONDS} step={TURN_SECONDS_STEP} value={turnDurationSeconds}
                 aria-describedby="turn-time-help" aria-valuetext={turnDurationSeconds + ' seconds'} onChange={(event) => setTurnDurationSeconds(Number(event.target.value))} />
               <div className="turn-duration-limits"><span>60s</span><span>180s</span></div></div>
-          </section><section className="panel"><h2>Ready to settle?</h2><p role="status">{error ?? 'Everyone is ready. Time to start your game.'}</p><Button disabled={!!error} onClick={() => { if (!error) setTracker(createTracker(startGame(players, randomized), turnDurationSeconds)); }}>Start Game</Button></section></aside></div>
+          </section><section className="panel"><h2>Dice</h2><label className="switch-row"><span>Automatic dice rolls</span><input type="checkbox" role="switch" checked={automaticRolls} onChange={(event) => setAutomaticRolls(event.target.checked)} /></label>
+            <p>{automaticRolls ? 'Tap Roll die during your turn to roll two dice in the app.' : 'Roll physical dice and tap their total on the number pad.'}</p>
+          </section><section className="panel"><h2>Ready to settle?</h2><p role="status">{error ?? 'Everyone is ready. Time to start your game.'}</p><Button disabled={!!error} onClick={() => { if (!error) setTracker(createTracker(startGame(players, randomized), turnDurationSeconds, automaticRolls)); }}>Start Game</Button></section></aside></div>
         </>}
     </main>
     {chosen && <Dialog title="Choose a colour" onClose={() => setColourPlayer(null)}><p>Choosing a used colour swaps it with that player.</p><div className="colour-grid">{PLAYER_COLOURS.map((colour) => <button key={colour.id} className={'colour-choice' + (colour.id === chosen.colour ? ' selected' : '')} aria-pressed={colour.id === chosen.colour}

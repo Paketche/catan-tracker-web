@@ -57,6 +57,7 @@ export type Roll = {
   robberBefore: { hexId: string | null; sourceRollId: number | null };
 };
 export type TrackerState = {
+  automaticRolls?: boolean;
   robberStartInitialized?: boolean;
   turnTimer?: TurnTimerState;
   phase: 'placement' | 'playing'; placementStep: number;
@@ -96,8 +97,9 @@ export function emptyResources(): ResourceCounts {
   return { wood: 0, brick: 0, sheep: 0, wheat: 0, ore: 0 };
 }
 
-export function createTracker(game: StartedGame, turnDurationSeconds = DEFAULT_TURN_SECONDS): TrackerState {
+export function createTracker(game: StartedGame, turnDurationSeconds = DEFAULT_TURN_SECONDS, automaticRolls = false): TrackerState {
   return {
+    automaticRolls,
     turnTimer: { durationSeconds: validTurnDuration(turnDurationSeconds) ? turnDurationSeconds : DEFAULT_TURN_SECONDS, deadline: null, acknowledged: false },
     phase: 'placement', placementStep: 0,
     players: game.players.map((player) => ({ ...player })),

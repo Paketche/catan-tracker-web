@@ -1,10 +1,24 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { applyPlayerDrop, choosePlayerColour, lobbyError, PLAYER_COLOURS, startGame } from '../src/game.ts';
+import { applyPlayerDrop, choosePlayerColour, lobbyError, PLAYER_COLOURS, rollDice, startGame } from '../src/game.ts';
 
 const players = PLAYER_COLOURS.slice(0, 6).map((colour, index) => ({
   id: 'player-' + index, name: 'Player ' + index, colour: colour.id,
 }));
+
+test('automatic rolls use two independent six-sided dice with the usual sum distribution', () => {
+  const counts = Array(11).fill(0);
+  for (let first = 1; first <= 6; first++) {
+    for (let second = 1; second <= 6; second++) {
+      const samples = [(first - 0.5) / 6, (second - 0.5) / 6];
+      let calls = 0;
+      const total = rollDice(() => samples[calls++]);
+      assert.equal(calls, 2);
+      counts[total - 2]++;
+    }
+  }
+  assert.deepEqual(counts, [1, 2, 3, 4, 5, 6, 5, 4, 3, 2, 1]);
+});
 
 test('taps and holds without movement preserve the list even if a drop reports another position', () => {
   assert.equal(applyPlayerDrop(players, 0, 3, false), players);

@@ -2,6 +2,7 @@ import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'rea
 import { BuildingEditor } from './BuildingEditor';
 import { RobberDialog } from './RobberDialog';
 import { TurnTimer } from './TurnTimer';
+import { rollDice } from './game';
 import { adjacentHexLabel, calculatePoints, currentTurnRoll, DICE_NUMBERS, hexNeighbours, placementOrder, placementProgress, RESOURCES, trackerReducer, type Building, type ResourceCounts, type TrackerAction, type TrackerState } from './tracker';
 import { Avatar, Button, HexCard, RobberIcon } from './ui';
 
@@ -77,7 +78,9 @@ export function TrackerScreen({ state, dispatch, onExit, themeControl }: { state
         {last.total === 7 && <Button onClick={() => setRobber({ sourceRollId: last.id })}>Move robber</Button>}<Button secondary onClick={() => dispatch({ type: 'undoRoll' })}>Undo roll</Button></div></div>
         <p>{last.total === 7 ? 'Robber roll — no resources produced.' : 'Resources produced by this roll'}</p>
         {last.total !== 7 && state.players.map((player) => <div className="production-row" key={player.id}><div className="production-player"><Avatar player={player} /><strong>{player.name}</strong></div><Production counts={last.production[player.id]} blocked={last.blockedProduction?.[player.id]} /></div>)}
-      </section> : <section className="panel no-roll" role="status"><strong>{active.name} has not rolled yet.</strong></section>)}
+      </section> : <section className="panel no-roll" role="status"><strong>{active.name} has not rolled yet.</strong>
+        {state.automaticRolls && <Button onClick={() => dispatch({ type: 'roll', total: rollDice() })}>Roll die</Button>}
+      </section>)}
       <div className="section-tabs" role="tablist" aria-label="Player sections" onKeyDown={navigateTabs}>{SECTION_TABS.map((tab) => <button key={tab.id} type="button" role="tab"
         id={tabId + '-' + tab.id + '-tab'} aria-controls={tabId + '-' + tab.id + '-panel'} aria-selected={activeSection === tab.id} tabIndex={activeSection === tab.id ? 0 : -1}
         disabled={placing && tab.id !== 'settlements'} onClick={() => setSection(tab.id)}>{tab.label}</button>)}</div>
@@ -116,8 +119,8 @@ export function TrackerScreen({ state, dispatch, onExit, themeControl }: { state
         <div className="score-column"><strong>{points[player.id].total} pt</strong>{index === state.turnIndex && <small className="tag">{placing ? 'PLACE' : 'TURN'}</small>}</div>
       </button>)}
     </div></section>{placing ? <section className="panel"><h2>Setup phase</h2><p>Rolling starts after everyone places two villages and two roads.</p></section>
-      : <><section className="panel"><h2>Record a roll</h2><div className="number-pad">{DICE_NUMBERS.map((number) => <button key={number} className={number === 7 ? 'roll-seven' : undefined} aria-label={'Record dice roll ' + number} aria-pressed={last?.total === number} onClick={() => dispatch({ type: 'roll', total: number })}>{number}</button>)}</div>
-      </section><section className="panel robber-panel" aria-label="Robber">
+      : <>{!state.automaticRolls && <section className="panel"><h2>Record a roll</h2><div className="number-pad">{DICE_NUMBERS.map((number) => <button key={number} className={number === 7 ? 'roll-seven' : undefined} aria-label={'Record dice roll ' + number} aria-pressed={last?.total === number} onClick={() => dispatch({ type: 'roll', total: number })}>{number}</button>)}</div>
+      </section>}<section className="panel robber-panel" aria-label="Robber">
         <div className="robber-details"><h2 className="robber-title"><RobberIcon />Robber</h2>{blocked ? <HexCard hex={blocked} neighbours={affected} blocked /> : <div className="hex-card desert"><strong>Untracked hex</strong><small>No production blocked</small></div>}
         </div>
         <Button secondary onClick={() => setRobber({})}>Move robber</Button>

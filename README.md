@@ -48,6 +48,9 @@ screens show a prompt to rotate the device.
   Games allow one desert for 3–4 players and two for 5–6 players.
 - Per-roll resource production, robber blocking, adding previously unentered
   robber tiles, undo, and fixed player turn order.
+  Enable Automatic dice rolls in the lobby to replace the number pad with a
+  Roll die button in the empty turn summary. It rolls two six-sided dice and
+  records their total; manual entry remains the default.
   Each turn starts with a centered “Player Name has not rolled yet.” message;
   the production summary shows only rolls from that turn.
   The dice pad includes 7; its summary offers Move robber without recording

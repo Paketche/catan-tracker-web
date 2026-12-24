@@ -12,6 +12,15 @@ const wheat = { id: 'hex-2', label: 'Fields', number: 9, resource: 'wheat' };
 const moreWood = { id: 'hex-3', label: 'Other forest', number: 6, resource: 'wood' };
 const desert = { id: 'hex-10', label: 'Desert', number: null, resource: 'desert' };
 
+test('dice mode defaults to manual and an automatic game keeps its setting after reload and turn advancement', () => {
+  assert.equal(createTracker(game).automaticRolls, false);
+  const saved = JSON.parse(JSON.stringify(createTracker(game, 120, true)));
+  assert.equal(saved.automaticRolls, true);
+  const next = trackerReducer({ ...saved, phase: 'playing' }, { type: 'nextTurn' });
+  assert.equal(next.automaticRolls, true);
+  assert.equal(next.turnNumber, 2);
+});
+
 test('new games start the robber on a reusable desert and allocate the next tile identifier correctly', () => {
   for (const count of [3, 4, 5, 6]) {
     const players = Array.from({ length: count }, (_, i) => ({ id: 'p' + i, name: 'Player ' + i, colour: 'red' }));

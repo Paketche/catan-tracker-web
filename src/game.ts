@@ -13,6 +13,10 @@ export type PlayerColour = (typeof PLAYER_COLOURS)[number]['id'];
 export type Player = { id: string; name: string; colour: PlayerColour };
 export type StartedGame = { players: Player[]; randomized: boolean };
 
+export function rollDice(random: () => number = Math.random): number {
+  return Math.floor(random() * 6) + 1 + Math.floor(random() * 6) + 1;
+}
+
 export function applyPlayerDrop(players: Player[], from: number, to: number, moved: boolean): Player[] {
   if (!moved || from === to || !Number.isInteger(from) || !Number.isInteger(to)
     || from < 0 || to < 0 || from >= players.length || to >= players.length) return players;
