@@ -99,12 +99,12 @@ export function TrackerScreen({ state, dispatch, onExit, themeControl }: { state
       </section> : <section ref={rollSection} className="panel no-roll" role="status"><strong>{active.name} has not rolled yet.</strong>
         {state.automaticRolls && <Button onClick={() => dispatch({ type: 'roll', total: rollDice() })}>Roll die</Button>}
       </section>)}
-      {!placing && <div className="quick-actions" role="group" aria-label={'Quick actions for ' + active.name}>
+      <div className="quick-actions" role="group" aria-label={'Quick actions for ' + active.name}>
         <div className="quick-actions-player"><Avatar player={active} /><strong>{active.name}’s quick actions</strong></div>
-        <div className="actions"><Button secondary onClick={() => { setSelectedId(active.id); setSection('settlements'); openEditor(null, active.id); }}>Add village</Button>
-          <Button secondary onClick={() => { setSelectedId(active.id); setSection('roads'); dispatch({ type: 'roads', playerId: active.id, amount: 1 }); }}>Add to longest road</Button>
-          <Button secondary onClick={() => { setSelectedId(active.id); setSection('knights'); setRobber({ knightPlayerId: active.id }); }}>Play knight card</Button></div>
-      </div>}
+        <div className="actions"><Button secondary disabled={placing && state.buildings.filter((building) => building.playerId === active.id).length >= progress.requiredCount} onClick={() => { setSelectedId(active.id); setSection('settlements'); openEditor(null, active.id); }}>Add village</Button>
+          <Button secondary disabled={placing && state.roads[active.id] >= progress.requiredCount} onClick={() => { setSelectedId(active.id); setSection(placing ? 'settlements' : 'roads'); dispatch({ type: 'roads', playerId: active.id, amount: 1 }); }}>{placing ? 'Place road' : 'Add to longest road'}</Button>
+          {!placing && <Button secondary onClick={() => { setSelectedId(active.id); setSection('knights'); setRobber({ knightPlayerId: active.id }); }}>Play knight card</Button>}</div>
+      </div>
       <div className="section-tabs" role="tablist" aria-label="Player sections" onKeyDown={navigateTabs}>{SECTION_TABS.map((tab) => <button key={tab.id} type="button" role="tab"
         id={tabId + '-' + tab.id + '-tab'} aria-controls={tabId + '-' + tab.id + '-panel'} aria-selected={activeSection === tab.id} tabIndex={activeSection === tab.id ? 0 : -1}
         disabled={placing && tab.id !== 'settlements'} onClick={() => setSection(tab.id)}>{tab.label}</button>)}</div>

@@ -42,6 +42,8 @@ screens show a prompt to rotate the device.
 - Quick actions below the roll summary let the active player add a village,
   increase their longest road length by one, or play a knight card. Each opens
   the relevant tab; a knight is counted only after its robber move is confirmed.
+  During setup, quick actions offer Add village and Place road, with each
+  disabled once that piece has been placed for the current placement.
 - Shared-hex suggestions with neighbouring player avatars, one per building.
   Hexes with three neighbouring buildings cannot accept a fourth.
 - Desert hexes can be added or reused, with no number or resource payout.

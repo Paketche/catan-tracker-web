@@ -96,7 +96,7 @@ export default function App() {
                 onColour={() => setColourPlayer(player.id)} onRemove={() => setPlayers((players) => players.filter((item) => item.id !== player.id))} />)}
             </SortableContext></DndContext></div>
             {!keyboard && players.length < 6 && <Button secondary onClick={addPlayer}>+ Add player</Button>}
-          </section><aside className="lobby-right"><section className="panel"><h2>Turn order</h2><label className="switch-row"><span>Randomize order</span><input type="checkbox" role="switch" checked={randomized} onChange={(event) => setRandomized(event.target.checked)} /></label>
+          </section><aside className="lobby-right"><section className="panel"><h2>Ready to settle?</h2><p role="status">{error ?? 'Everyone is ready. Time to start your game.'}</p><Button disabled={!!error} onClick={() => { if (!error) setTracker(createTracker(startGame(players, randomized), turnDurationSeconds, automaticRolls)); }}>Start Game</Button></section><section className="panel"><h2>Turn order</h2><label className="switch-row"><span>Randomize order</span><input type="checkbox" role="switch" checked={randomized} onChange={(event) => setRandomized(event.target.checked)} /></label>
             <p>{randomized ? 'We’ll shuffle once when you start the game.' : 'Players take turns in the order shown. Drag their handles to change it.'}</p>
             {!randomized && players.map((player, index) => <div className="order-preview" key={player.id}><span>{index + 1}</span><Avatar player={player} /><span>{player.name.trim() || 'Player ' + (index + 1)}</span></div>)}
           </section><section className="panel"><h2>Turn timer</h2><p id="turn-time-help">Starts when rolling begins and resets for each new turn.</p>
@@ -106,7 +106,7 @@ export default function App() {
               <div className="turn-duration-limits"><span>60s</span><span>180s</span></div></div>
           </section><section className="panel"><h2>Dice</h2><label className="switch-row"><span>Automatic dice rolls</span><input type="checkbox" role="switch" checked={automaticRolls} onChange={(event) => setAutomaticRolls(event.target.checked)} /></label>
             <p>{automaticRolls ? 'Tap Roll die during your turn to roll two dice in the app.' : 'Roll physical dice and tap their total on the number pad.'}</p>
-          </section><section className="panel"><h2>Ready to settle?</h2><p role="status">{error ?? 'Everyone is ready. Time to start your game.'}</p><Button disabled={!!error} onClick={() => { if (!error) setTracker(createTracker(startGame(players, randomized), turnDurationSeconds, automaticRolls)); }}>Start Game</Button></section></aside></div>
+          </section></aside></div>
         </>}
     </main>
     {chosen && <Dialog title="Choose a colour" onClose={() => setColourPlayer(null)}><p>Choosing a used colour swaps it with that player.</p><div className="colour-grid">{PLAYER_COLOURS.map((colour) => <button key={colour.id} className={'colour-choice' + (colour.id === chosen.colour ? ' selected' : '')} aria-pressed={colour.id === chosen.colour}
