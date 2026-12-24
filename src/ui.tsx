@@ -31,6 +31,16 @@ export function Avatar({ player, small = false }: { player: Player; small?: bool
   </span>;
 }
 
+export function BuildingIcon({ kind, player }: { kind: Building['kind']; player: Player }) {
+  const colour = PLAYER_COLOURS.find((colour) => colour.id === player.colour)!;
+  const city = kind === 'city';
+  return <svg className="building-piece" viewBox="0 0 32 32" role="img" aria-label={city ? 'City' : 'Village'}
+    style={{ color: colour.hex }} fill="currentColor" stroke="var(--text)" strokeWidth="1.25" strokeLinejoin="round">
+    <path d={city ? 'M3 29V9l7-6 7 6v11h12v9Z' : 'M6 29V11L16 3l10 8v18Z'} />
+    <path d={city ? 'M10 3v26H3V9Z' : 'M16 3v26H6V11Z'} fill="#000" opacity=".12" stroke="none" />
+  </svg>;
+}
+
 export function RobberIcon() {
   return <svg className="robber-icon" viewBox="0 0 40 64" role="img" aria-label="Robber piece">
     <ellipse cx="20" cy="58" rx="17" ry="5" fill="#3e4942" />

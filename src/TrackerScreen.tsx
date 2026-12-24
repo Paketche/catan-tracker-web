@@ -4,7 +4,7 @@ import { RobberDialog } from './RobberDialog';
 import { TurnTimer } from './TurnTimer';
 import { rollDice } from './game';
 import { adjacentHexLabel, calculatePoints, currentTurnRoll, DICE_NUMBERS, hexNeighbours, placementOrder, placementProgress, RESOURCES, trackerReducer, type Building, type ResourceCounts, type TrackerAction, type TrackerState } from './tracker';
-import { Avatar, Button, HexCard, RobberIcon } from './ui';
+import { Avatar, BuildingIcon, Button, HexCard, RobberIcon } from './ui';
 
 const SECTION_TABS = [{ id: 'settlements', label: 'Settlements' }, { id: 'roads', label: 'Roads' }, { id: 'knights', label: 'Knights' }] as const;
 type SectionTab = typeof SECTION_TABS[number]['id'];
@@ -106,7 +106,9 @@ export function TrackerScreen({ state, dispatch, onExit, themeControl }: { state
         <div className="panel-heading"><h2>Villages & cities</h2><Button disabled={!canEdit || placing && buildings.length >= progress.requiredCount} onClick={() => openEditor(null)}>+ Add village</Button></div>
         {buildings.length === 0 && <section className="panel"><h2>Place your first villages</h2><p>Add {selected.name}’s villages and their adjacent production tiles.</p></section>}
         {buildings.map((building) => <section key={building.id} className="panel"><div className="panel-heading"><div><span className="eyebrow">{building.kind === 'city' ? 'City' : 'Village'}</span><h2>{building.label}</h2></div>
-          <div className="actions"><Button secondary disabled={placing} onClick={() => dispatch({ type: 'buildingKind', id: building.id, kind: building.kind === 'village' ? 'city' : 'village' })}>{building.kind === 'village' ? 'Upgrade to city' : 'Change back to village'}</Button>
+          <div className="actions"><Button secondary disabled={placing} onClick={() => dispatch({ type: 'buildingKind', id: building.id, kind: building.kind === 'village' ? 'city' : 'village' })}>
+            <span className="building-change-content">{building.kind === 'village' ? 'Upgrade' : 'Downgrade'}<BuildingIcon kind={building.kind === 'village' ? 'city' : 'village'} player={selected} /></span>
+          </Button>
             <button type="button" className="icon-button" aria-label={'Edit ' + building.label} title={'Edit ' + building.label} disabled={!canEdit} onClick={() => openEditor(building)}>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m16 3 5 5-12 12-6 1 1-6Z" /><path d="m14 5 5 5" /></svg>
             </button><button type="button" className="icon-button" aria-label={'Remove ' + building.label} title={'Remove ' + building.label} disabled={!canEdit} onClick={() => { if (window.confirm('Remove ' + building.label + '?')) dispatch({ type: 'removeBuilding', id: building.id }); }}>×</button></div></div>
