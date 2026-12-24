@@ -22,6 +22,7 @@ screens show a prompt to rotate the device.
   The app follows your device appearance until you switch; your choice is saved locally.
 - Lobby for 3–6 named players, coloured avatars, a colour picker, touch and keyboard
   drag reordering, and a choice of list order or a one-time random shuffle.
+  Random order is the default; turn it off to reorder players using drag handles.
   Player colours include teal and purple.
 - Initial placement in forward/reverse order, with one village and road per turn,
   a setup checklist, and a display of the remaining placements.

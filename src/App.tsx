@@ -39,12 +39,12 @@ const saved = readSaved();
 const savedDuration = normalizeTurnDuration(saved?.turnDurationSeconds);
 const initialPlayers: Player[] = PLAYER_COLOURS.slice(0, 3).map((colour, index) => ({ id: 'player-' + (index + 1), name: '', colour: colour.id }));
 
-function LobbyPlayer({ player, index, removable, onName, onColour, onRemove }: {
-  player: Player; index: number; removable: boolean; onName: (name: string) => void; onColour: () => void; onRemove: () => void;
+function LobbyPlayer({ player, index, removable, reorderable, onName, onColour, onRemove }: {
+  player: Player; index: number; removable: boolean; reorderable: boolean; onName: (name: string) => void; onColour: () => void; onRemove: () => void;
 }) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: player.id });
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: player.id, disabled: !reorderable });
   return <div ref={setNodeRef} className={'lobby-player' + (isDragging ? ' dragging' : '')} style={{ transform: CSS.Transform.toString(transform), transition }}>
-    <button className="drag-handle" aria-label={'Reorder ' + (player.name || 'Player ' + (index + 1))} {...attributes} {...listeners}>≡</button>
+    <button className="drag-handle" disabled={!reorderable} aria-label={'Reorder ' + (player.name || 'Player ' + (index + 1))} {...attributes} {...listeners}>≡</button>
     <span className="order-number">{index + 1}</span>
     <button className="colour-button" aria-label={'Change colour for ' + (player.name || 'Player ' + (index + 1))} onClick={onColour}><Avatar player={player} /></button>
     <input aria-label={'Player ' + (index + 1) + ' name'} placeholder={'Player ' + (index + 1) + ' name'} value={player.name} onChange={(event) => onName(event.target.value)} autoComplete="off" />
@@ -56,7 +56,7 @@ export default function App() {
   const { dark, changeTheme } = useTheme();
   const themeControl = <ThemeControl dark={dark} onChange={(dark) => changeTheme(dark ? 'dark' : 'light')} />;
   const [players, setPlayers] = useState(saved?.players ?? initialPlayers);
-  const [randomized, setRandomized] = useState(saved?.randomized ?? false);
+  const [randomized, setRandomized] = useState(saved?.randomized ?? true);
   const [turnDurationSeconds, setTurnDurationSeconds] = useState(savedDuration);
   const [tracker, setTracker] = useState<TrackerState | null>(saved?.tracker ? ensureVillageIndexes(saved.tracker) : null);
   const [colourPlayer, setColourPlayer] = useState<string | null>(null);
@@ -76,7 +76,7 @@ export default function App() {
     return () => { viewport?.removeEventListener('resize', update); window.removeEventListener('resize', update); };
   }, []);
   function dragEnd(event: DragEndEvent) {
-    if (!event.over) return;
+    if (randomized || !event.over) return;
     setPlayers((players) => applyPlayerDrop(players, players.findIndex((player) => player.id === event.active.id), players.findIndex((player) => player.id === event.over!.id), event.active.id !== event.over!.id));
   }
   function addPlayer() {
@@ -88,9 +88,9 @@ export default function App() {
     <main>{savingError && <div role="status" className="storage-notice">This browser could not save the game. Keep this page open to retain your progress.</div>}
       {tracker ? <TrackerScreen state={tracker} dispatch={(action) => setTracker((state) => state ? trackerReducer(state, action) : state)} onExit={() => setTracker(null)} themeControl={themeControl} />
         : <><header><div className="heading"><span className="eyebrow">Catan Tracker</span><h1>Gather your players</h1><p>Choose your colours. Set the order. Let’s play.</p></div>{themeControl}<span className="player-count">{players.length} / 6 players</span></header>
-          <div className="lobby-columns"><section className="lobby-left"><div><h2>Players</h2><p>Drag the ≡ handle to reorder. Tap a colour to change it.</p></div>
+          <div className="lobby-columns"><section className="lobby-left"><div><h2>Players</h2><p>{randomized ? 'Turn off Randomize order to reorder players. Tap a colour to change it.' : 'Drag the ≡ handle to reorder. Tap a colour to change it.'}</p></div>
             <div className="lobby-list"><DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={dragEnd}><SortableContext items={players.map((player) => player.id)} strategy={verticalListSortingStrategy}>
-              {players.map((player, index) => <LobbyPlayer key={player.id} player={player} index={index} removable={players.length > 3}
+              {players.map((player, index) => <LobbyPlayer key={player.id} player={player} index={index} removable={players.length > 3} reorderable={!randomized}
                 onName={(name) => setPlayers((players) => players.map((item) => item.id === player.id ? { ...item, name } : item))}
                 onColour={() => setColourPlayer(player.id)} onRemove={() => setPlayers((players) => players.filter((item) => item.id !== player.id))} />)}
             </SortableContext></DndContext></div>
