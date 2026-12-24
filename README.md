@@ -55,7 +55,8 @@ screens show a prompt to rotate the device.
   robber tiles, undo, and fixed player turn order.
   Enable Automatic dice rolls in the lobby to replace the number pad with a
   Roll die button in the empty turn summary. It rolls two six-sided dice and
-  records their total; manual entry remains the default.
+  records their total. Automatic rolls start off in each fresh lobby; an
+  existing game keeps its chosen dice mode when reloaded.
   Each turn starts with a centered “Player Name has not rolled yet.” message;
   the production summary shows only rolls from that turn.
   Next turn requires a roll for the current turn; pressing it early shakes the

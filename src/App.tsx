@@ -20,7 +20,7 @@ function reportStorageFailure(failed: boolean) {
   if (storageFailed === failed) return;
   storageFailed = failed; storageListeners.forEach((listener) => listener());
 }
-type Saved = { version: number; players: Player[]; randomized: boolean; tracker: TrackerState | null; turnDurationSeconds?: number; automaticRolls?: boolean };
+type Saved = { version: number; players: Player[]; randomized: boolean; tracker: TrackerState | null; turnDurationSeconds?: number };
 function validPlayers(value: unknown): value is Player[] {
   return Array.isArray(value) && value.length >= 3 && value.length <= 6 && value.every((player) =>
     typeof player?.id === 'string' && typeof player.name === 'string' && PLAYER_COLOURS.some((colour) => colour.id === player.colour));
@@ -57,7 +57,7 @@ export default function App() {
   const themeControl = <ThemeControl dark={dark} onChange={(dark) => changeTheme(dark ? 'dark' : 'light')} />;
   const [players, setPlayers] = useState(saved?.players ?? initialPlayers);
   const [randomized, setRandomized] = useState(saved?.randomized ?? true);
-  const [automaticRolls, setAutomaticRolls] = useState(saved?.automaticRolls === true);
+  const [automaticRolls, setAutomaticRolls] = useState(false);
   const [turnDurationSeconds, setTurnDurationSeconds] = useState(savedDuration);
   const [tracker, setTracker] = useState<TrackerState | null>(saved?.tracker ? ensureRobberStart(ensureVillageIndexes(saved.tracker)) : null);
   const [colourPlayer, setColourPlayer] = useState<string | null>(null);
@@ -67,9 +67,9 @@ export default function App() {
   const error = lobbyError(players);
   const chosen = players.find((player) => player.id === colourPlayer);
   useEffect(() => {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 1, players, randomized, tracker, turnDurationSeconds, automaticRolls })); reportStorageFailure(false); }
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 1, players, randomized, tracker, turnDurationSeconds })); reportStorageFailure(false); }
     catch { reportStorageFailure(true); }
-  }, [players, randomized, tracker, turnDurationSeconds, automaticRolls]);
+  }, [players, randomized, tracker, turnDurationSeconds]);
   useEffect(() => {
     const viewport = window.visualViewport;
     const update = () => setKeyboard(!!viewport && document.documentElement.clientHeight - viewport.height > 120);
@@ -87,7 +87,7 @@ export default function App() {
   return <>
     <div className="rotate-notice"><strong>Catan Tracker</strong><p>Turn your iPad to landscape to play.</p>{themeControl}</div>
     <main>{savingError && <div role="status" className="storage-notice">This browser could not save the game. Keep this page open to retain your progress.</div>}
-      {tracker ? <TrackerScreen state={tracker} dispatch={(action) => setTracker((state) => state ? trackerReducer(state, action) : state)} onExit={() => setTracker(null)} themeControl={themeControl} />
+      {tracker ? <TrackerScreen state={tracker} dispatch={(action) => setTracker((state) => state ? trackerReducer(state, action) : state)} onExit={() => { setTracker(null); setAutomaticRolls(false); }} themeControl={themeControl} />
         : <><header><div className="heading"><span className="eyebrow">Catan Tracker</span><h1>Gather your players</h1><p>Choose your colours. Set the order. Let’s play.</p></div>{themeControl}<span className="player-count">{players.length} / 6 players</span></header>
           <div className="lobby-columns"><section className="lobby-left"><div><h2>Players</h2><p>{randomized ? 'Turn off Randomize order to reorder players. Tap a colour to change it.' : 'Drag the ≡ handle to reorder. Tap a colour to change it.'}</p></div>
             <div className="lobby-list"><DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={dragEnd}><SortableContext items={players.map((player) => player.id)} strategy={verticalListSortingStrategy}>
