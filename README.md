@@ -56,6 +56,8 @@ screens show a prompt to rotate the device.
   records their total; manual entry remains the default.
   Each turn starts with a centered “Player Name has not rolled yet.” message;
   the production summary shows only rolls from that turn.
+  Next turn requires a roll for the current turn; pressing it early shakes the
+  empty summary, or highlights it when reduced motion is enabled.
   The dice pad includes 7; its summary offers Move robber without recording
   another roll. Undoing that 7 restores the previous robber position.
   Resources denied by the robber appear crossed out with Blocked by robber;

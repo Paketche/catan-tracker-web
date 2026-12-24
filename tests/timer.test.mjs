@@ -9,6 +9,10 @@ const game = { randomized: false, players: [
   { id: 'charlie', name: 'Charlie', colour: 'white' },
 ] };
 
+function advanceAfterRoll(state) {
+  return trackerReducer(trackerReducer(state, { type: 'roll', total: 6 }), { type: 'nextTurn' });
+}
+
 test('turn durations use 60–180 seconds in 10-second steps and adapt older lobby settings', () => {
   for (let duration = 60; duration <= 180; duration += 10) assert.equal(validTurnDuration(duration), true);
   for (const value of [0, 30, 65, 190, 120.5, '120', null]) assert.equal(validTurnDuration(value), false);
@@ -54,7 +58,7 @@ test('placement is untimed, Start rolling starts the timer, and each next turn r
   assert.equal(state.turnTimer.acknowledged, true);
   for (let turn = 0; turn < game.players.length; turn++) {
     now += 1000;
-    state = trackerReducer(state, { type: 'nextTurn' });
+    state = advanceAfterRoll(state);
     assert.equal(state.turnTimer.deadline, now + 90000);
     assert.equal(state.turnTimer.acknowledged, false);
   }
@@ -65,7 +69,7 @@ test('placement is untimed, Start rolling starts the timer, and each next turn r
 test('unrelated game actions preserve the timer and older games remain playable', (t) => {
   t.mock.method(Date, 'now', () => 100000);
   let state = { ...createTracker(game, 60), phase: 'playing' };
-  state = trackerReducer(state, { type: 'nextTurn' });
+  state = advanceAfterRoll(state);
   const timer = state.turnTimer;
   state = trackerReducer(state, { type: 'roll', total: 6 });
   state = trackerReducer(state, { type: 'roads', playerId: 'alice', amount: 1 });
@@ -78,7 +82,7 @@ test('unrelated game actions preserve the timer and older games remain playable'
 test('pause preserves precise remaining time through reloads and resumes without counting paused time', (t) => {
   let now = 100000;
   t.mock.method(Date, 'now', () => now);
-  let state = trackerReducer({ ...createTracker(game, 90), phase: 'playing' }, { type: 'nextTurn' });
+  let state = advanceAfterRoll({ ...createTracker(game, 90), phase: 'playing' });
   now = 110125;
   state = trackerReducer(state, { type: 'toggleTurnTimer' });
   assert.equal(state.turnTimer.pausedRemainingMs, 79875);
@@ -98,10 +102,10 @@ test('each new turn clears pause and resets the timer; setup timers cannot be pa
   t.mock.method(Date, 'now', () => 100000);
   const setup = createTracker(game);
   assert.equal(trackerReducer(setup, { type: 'toggleTurnTimer' }), setup);
-  let state = trackerReducer({ ...setup, phase: 'playing' }, { type: 'nextTurn' });
+  let state = advanceAfterRoll({ ...setup, phase: 'playing' });
   state = trackerReducer(state, { type: 'toggleTurnTimer' });
   assert.equal(state.turnTimer.pausedRemainingMs, 120000);
-  state = trackerReducer(state, { type: 'nextTurn' });
+  state = advanceAfterRoll(state);
   assert.equal(state.turnTimer.pausedRemainingMs, undefined);
   assert.equal(state.turnTimer.deadline, 220000);
   assert.equal(state.turnTimer.acknowledged, false);

@@ -309,6 +309,7 @@ export function trackerReducer(state: TrackerState, action: TrackerAction): Trac
         const nextPlayerId = placementOrder(state.players)[nextStep];
         return { ...state, placementStep: nextStep, turnIndex: state.players.findIndex((player) => player.id === nextPlayerId) };
       }
+      if (!currentTurnRoll(state)) return state;
       return { ...state, turnIndex: (state.turnIndex + 1) % state.players.length, turnNumber: state.turnNumber + 1, turnTimer: startTurnTimer(state.turnTimer) };
     }
     case 'acknowledgeTurnTimer':

@@ -26,6 +26,7 @@ export function TrackerScreen({ state, dispatch, onExit, themeControl }: { state
   const [editor, setEditor] = useState<{ key: number; playerId: string; building: Building | null } | null>(null);
   const [robber, setRobber] = useState<{ knightPlayerId?: string; sourceRollId?: number } | null>(null);
   const nextEditor = useRef(1);
+  const rollSection = useRef<HTMLElement>(null);
   const selected = state.players.find((player) => player.id === selectedId)!;
   const active = state.players[state.turnIndex];
   const placing = state.phase === 'placement';
@@ -45,7 +46,24 @@ export function TrackerScreen({ state, dispatch, onExit, themeControl }: { state
     <strong className="road-count" aria-label={selected.name + (placing ? ' setup roads' : ' longest road length')}>{state.roads[selectedId]}</strong>
     <button className="icon-button" aria-label={(placing ? 'Place a setup road for ' : 'Increase longest road length for ') + selected.name} disabled={!canEdit || placing && state.roads[selectedId] >= progress.requiredCount} onClick={() => dispatch({ type: 'roads', playerId: selectedId, amount: 1 })}>+</button></div>;
   function openEditor(building: Building | null, playerId = selectedId) { setEditor({ key: nextEditor.current++, playerId, building }); }
-  function advance() { const next = trackerReducer(state, { type: 'nextTurn' }); if (next !== state) { setSelectedId(next.players[next.turnIndex].id); dispatch({ type: 'nextTurn' }); } }
+  function advance() {
+    if (!placing && !last) {
+      dispatch({ type: 'acknowledgeTurnTimer' });
+      const panel = rollSection.current;
+      if (panel) {
+        panel.scrollIntoView({ block: 'nearest' });
+        panel.getAnimations().forEach((animation) => animation.cancel());
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          panel.animate([{ boxShadow: 'inset 0 0 0 3px var(--accent)' }, { boxShadow: 'inset 0 0 0 3px var(--accent)' }], { duration: 600 });
+        } else {
+          panel.animate([0, -6, 6, -4, 4, 0].map((offset) => ({ transform: 'translateX(' + offset + 'px)' })), { duration: 400, easing: 'ease-in-out' });
+        }
+      }
+      return;
+    }
+    const next = trackerReducer(state, { type: 'nextTurn' });
+    if (next !== state) { setSelectedId(next.players[next.turnIndex].id); dispatch({ type: 'nextTurn' }); }
+  }
   function navigateTabs(event: KeyboardEvent<HTMLDivElement>) {
     if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
     const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]:not(:disabled)'));
@@ -78,7 +96,7 @@ export function TrackerScreen({ state, dispatch, onExit, themeControl }: { state
         {last.total === 7 && <Button onClick={() => setRobber({ sourceRollId: last.id })}>Move robber</Button>}<Button secondary onClick={() => dispatch({ type: 'undoRoll' })}>Undo roll</Button></div></div>
         <p>{last.total === 7 ? 'Robber roll — no resources produced.' : 'Resources produced by this roll'}</p>
         {last.total !== 7 && state.players.map((player) => <div className="production-row" key={player.id}><div className="production-player"><Avatar player={player} /><strong>{player.name}</strong></div><Production counts={last.production[player.id]} blocked={last.blockedProduction?.[player.id]} /></div>)}
-      </section> : <section className="panel no-roll" role="status"><strong>{active.name} has not rolled yet.</strong>
+      </section> : <section ref={rollSection} className="panel no-roll" role="status"><strong>{active.name} has not rolled yet.</strong>
         {state.automaticRolls && <Button onClick={() => dispatch({ type: 'roll', total: rollDice() })}>Roll die</Button>}
       </section>)}
       {!placing && <div className="quick-actions" role="group" aria-label={'Quick actions for ' + active.name}>

@@ -16,7 +16,8 @@ test('dice mode defaults to manual and an automatic game keeps its setting after
   assert.equal(createTracker(game).automaticRolls, false);
   const saved = JSON.parse(JSON.stringify(createTracker(game, 120, true)));
   assert.equal(saved.automaticRolls, true);
-  const next = trackerReducer({ ...saved, phase: 'playing' }, { type: 'nextTurn' });
+  const rolled = trackerReducer({ ...saved, phase: 'playing' }, { type: 'roll', total: 6 });
+  const next = trackerReducer(rolled, { type: 'nextTurn' });
   assert.equal(next.automaticRolls, true);
   assert.equal(next.turnNumber, 2);
 });
@@ -76,7 +77,10 @@ test('current-turn rolls reset on advancement without losing history or reappear
   assert.equal(currentTurnRoll(JSON.parse(JSON.stringify(state))).total, 9);
   state = trackerReducer(state, { type: 'undoRoll' });
   assert.equal(currentTurnRoll(state), undefined);
+  assert.equal(trackerReducer(state, { type: 'nextTurn' }), state);
+  state = trackerReducer(state, { type: 'roll', total: 5 });
   state = trackerReducer(state, { type: 'nextTurn' });
+  state = trackerReducer(state, { type: 'roll', total: 4 });
   state = trackerReducer(state, { type: 'nextTurn' });
   assert.equal(state.players[state.turnIndex].id, 'alice');
   assert.equal(currentTurnRoll(state), undefined);
@@ -91,6 +95,31 @@ test('historical rolls without turn metadata are kept without displaying them as
   delete state.rolls[0].turnNumber;
   assert.equal(currentTurnRoll(state), undefined);
   assert.equal(state.rolls.length, 1);
+});
+
+test('a current-turn roll is required; prior rolls, robber moves, and knights do not unlock advancement', () => {
+  for (const total of [6, 7]) {
+    let state = preparedGame();
+    const unrolled = state;
+    assert.equal(trackerReducer(state, { type: 'nextTurn' }), state);
+    state = trackerReducer(state, { type: 'robber', hexId: wood.id, recordSeven: false });
+    assert.equal(trackerReducer(state, { type: 'nextTurn' }), state);
+    state = trackerReducer(state, { type: 'playKnight', playerId: 'alice', hexId: wheat.id });
+    assert.equal(state.knights.alice, 1);
+    assert.equal(trackerReducer(state, { type: 'nextTurn' }), state);
+    assert.equal(state.turnNumber, unrolled.turnNumber);
+    assert.equal(state.turnTimer, unrolled.turnTimer);
+    state = trackerReducer(state, { type: 'roll', total });
+    state = trackerReducer(state, { type: 'nextTurn' });
+    assert.equal(state.turnIndex, 1);
+    assert.equal(state.turnNumber, 2);
+    assert.equal(state.rolls.length, 1);
+    assert.equal(trackerReducer(state, { type: 'nextTurn' }), state);
+    state = trackerReducer(state, { type: 'roll', total: 8 });
+    state = trackerReducer(state, { type: 'undoRoll' });
+    assert.equal(state.rolls.length, 1);
+    assert.equal(trackerReducer(state, { type: 'nextTurn' }), state);
+  }
 });
 
 test('games allow one desert for three/four players and two for five/six, across both add-hex flows', () => {
@@ -378,6 +407,7 @@ test('setup proceeds forward then backward, requiring exactly one village and ro
   assert.equal(state.rolls[0].playerId, 'alice');
   for (const playerId of ['alice', 'bob', 'charlie', 'alice', 'bob']) {
     assert.equal(state.players[state.turnIndex].id, playerId);
+    if (!currentTurnRoll(state)) state = trackerReducer(state, { type: 'roll', total: 6 });
     state = trackerReducer(state, { type: 'nextTurn' });
   }
   assert.deepEqual(state.players.map((player) => player.id), game.players.map((player) => player.id));
@@ -757,11 +787,13 @@ test('undoing a 7 preserves a subsequent independent knight move', () => {
   assert.equal(state.robberHexId, wheat.id);
 });
 
-test('turns advance explicitly through the established player order and wrap around', () => {
+test('turns require a roll and advance explicitly through the established player order', () => {
   let state = playingTracker(game);
   for (let turn = 1; turn <= 4; turn++) {
     assert.equal(state.turnNumber, turn);
     assert.equal(state.players[state.turnIndex].id, ['alice', 'bob', 'charlie', 'alice'][turn - 1]);
+    assert.equal(trackerReducer(state, { type: 'nextTurn' }), state);
+    state = trackerReducer(state, { type: 'roll', total: 6 });
     state = trackerReducer(state, { type: 'nextTurn' });
   }
 });
