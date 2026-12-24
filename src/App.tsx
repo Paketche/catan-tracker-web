@@ -44,7 +44,7 @@ function LobbyPlayer({ player, index, removable, reorderable, onName, onColour, 
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: player.id, disabled: !reorderable });
   return <div ref={setNodeRef} className={'lobby-player' + (isDragging ? ' dragging' : '')} style={{ transform: CSS.Transform.toString(transform), transition }}>
-    <button className="drag-handle" disabled={!reorderable} aria-label={'Reorder ' + (player.name || 'Player ' + (index + 1))} {...attributes} {...listeners}>≡</button>
+    {reorderable && <button className="drag-handle" aria-label={'Reorder ' + (player.name || 'Player ' + (index + 1))} {...attributes} {...listeners}>≡</button>}
     <span className="order-number">{index + 1}</span>
     <button className="colour-button" aria-label={'Change colour for ' + (player.name || 'Player ' + (index + 1))} onClick={onColour}><Avatar player={player} /></button>
     <input aria-label={'Player ' + (index + 1) + ' name'} placeholder={'Player ' + (index + 1) + ' name'} value={player.name} onChange={(event) => onName(event.target.value)} autoComplete="off" />
