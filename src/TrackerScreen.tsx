@@ -30,7 +30,7 @@ export function TrackerScreen({ state, dispatch, onExit, themeControl }: { state
   const selected = state.players.find((player) => player.id === selectedId)!;
   const active = state.players[state.turnIndex];
   const placing = state.phase === 'placement';
-  const activeSection = placing ? 'settlements' : section;
+  const activeSection = placing && section === 'knights' ? 'settlements' : section;
   const progress = placementProgress(state);
   const canEdit = !placing || selectedId === active.id;
   const buildings = state.buildings.filter((building) => building.playerId === selectedId);
@@ -87,7 +87,6 @@ export function TrackerScreen({ state, dispatch, onExit, themeControl }: { state
       {placing && <section className="panel"><h2>Setup phase · Round {state.placementStep < state.players.length ? '1' : '2'} of 2</h2>
         <p>{active.name} places one village and one road.</p>
         <div className="actions setup-checks"><span>{progress.villagePlaced ? '✓ Village placed' : '○ Place a village'}</span><span>{progress.roadPlaced ? '✓ Road placed' : '○ Place a road'}</span></div>
-        <div className="panel-heading"><small>{selected.name}’s setup roads</small>{roadControls}</div>
         <small>Remaining: {placementOrder(state.players).slice(state.placementStep).map((id, index) => <span key={index}>
           {index > 0 ? ' → ' : ''}{index === 0 ? <strong>{state.players.find((player) => player.id === id)!.name}</strong> : state.players.find((player) => player.id === id)!.name}
         </span>)}</small>{!canEdit && <Button secondary onClick={() => setSelectedId(active.id)}>View {active.name}</Button>}
@@ -102,17 +101,17 @@ export function TrackerScreen({ state, dispatch, onExit, themeControl }: { state
       <div className="quick-actions" role="group" aria-label={'Quick actions for ' + active.name}>
         <div className="quick-actions-player"><Avatar player={active} /><strong>{active.name}’s quick actions</strong></div>
         <div className="actions"><Button secondary disabled={placing && state.buildings.filter((building) => building.playerId === active.id).length >= progress.requiredCount} onClick={() => { setSelectedId(active.id); setSection('settlements'); openEditor(null, active.id); }}>Add village</Button>
-          <Button secondary disabled={placing && state.roads[active.id] >= progress.requiredCount} onClick={() => { setSelectedId(active.id); setSection(placing ? 'settlements' : 'roads'); dispatch({ type: 'roads', playerId: active.id, amount: 1 }); }}>{placing ? 'Place road' : 'Add to longest road'}</Button>
+          <Button secondary disabled={placing && state.roads[active.id] >= progress.requiredCount} onClick={() => { setSelectedId(active.id); setSection('roads'); dispatch({ type: 'roads', playerId: active.id, amount: 1 }); }}>{placing ? 'Place road' : 'Add to longest road'}</Button>
           {!placing && <Button secondary onClick={() => { setSelectedId(active.id); setSection('knights'); setRobber({ knightPlayerId: active.id }); }}>Play knight card</Button>}</div>
       </div>
       <div className="section-tabs" role="tablist" aria-label="Player sections" onKeyDown={navigateTabs}>{SECTION_TABS.map((tab) => <button key={tab.id} type="button" role="tab"
         id={tabId + '-' + tab.id + '-tab'} aria-controls={tabId + '-' + tab.id + '-panel'} aria-selected={activeSection === tab.id} tabIndex={activeSection === tab.id ? 0 : -1}
-        disabled={placing && tab.id !== 'settlements'} onClick={() => setSection(tab.id)}>{tab.label}</button>)}</div>
-      {activeSection === 'roads' && <section className="panel" role="tabpanel" id={tabId + '-roads-panel'} aria-labelledby={tabId + '-roads-tab'}><div className="panel-heading"><h2 className="with-avatar"><Avatar player={selected} />{selected.name}’s longest road</h2>{roadControls}</div>
-        <p>Set the length of this player’s longest continuous road.</p>
+        disabled={placing && tab.id === 'knights'} onClick={() => setSection(tab.id)}>{tab.label}</button>)}</div>
+      {activeSection === 'roads' && <section className="panel" role="tabpanel" id={tabId + '-roads-panel'} aria-labelledby={tabId + '-roads-tab'}><div className="panel-heading"><h2 className="with-avatar"><Avatar player={selected} />{selected.name}’s {placing ? 'setup roads' : 'longest road'}</h2>{roadControls}</div>
+        {placing ? <p>Place one road for each setup placement.</p> : <><p>Set the length of this player’s longest continuous road.</p>
         <div className="panel-heading"><small>Longest Road · {holder ? holder.name + ' (+2 points)' : 'Unclaimed'}</small>
           <Button secondary disabled={!ownsRoad && state.roads[selectedId] < 5} onClick={() => dispatch({ type: 'longestRoad', playerId: ownsRoad ? null : selectedId })}>{ownsRoad ? 'Remove Longest Road' : 'Mark Longest Road'}</Button></div>
-        {!ownsRoad && state.roads[selectedId] < 5 && <small>At least 5 connected roads are needed to mark Longest Road.</small>}
+        {!ownsRoad && state.roads[selectedId] < 5 && <small>At least 5 connected roads are needed to mark Longest Road.</small>}</>}
       </section>}
       {activeSection === 'knights' && <section className="panel" role="tabpanel" id={tabId + '-knights-panel'} aria-labelledby={tabId + '-knights-tab'}><div className="panel-heading"><h2 className="with-avatar"><Avatar player={selected} />{selected.name}’s knights</h2>
         <div className="actions"><button className="icon-button" aria-label={'Remove a played knight for ' + selected.name} disabled={state.knights[selectedId] === 0} onClick={() => dispatch({ type: 'knights', playerId: selectedId, amount: -1 })}>−</button>

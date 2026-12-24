@@ -37,8 +37,8 @@ screens show a prompt to rotate the device.
   tiles per building. Names are Settlement A–Z separately for each player, with
   Village or City shown separately. Upgrading keeps the name.
 - Roads, Knights, and Settlements tabs show one section at a time, with Settlements
-  selected by default. Use arrow keys, Home, or End to switch tabs. Setup keeps
-  Settlements available, with road placement controls in the setup checklist.
+  selected by default. Use arrow keys, Home, or End to switch tabs. During setup,
+  Settlements and Roads are available, with road placement controls in Roads.
 - Quick actions below the roll summary let the active player add a village,
   increase their longest road length by one, or play a knight card. Each opens
   the relevant tab; a knight is counted only after its robber move is confirmed.
@@ -69,7 +69,7 @@ screens show a prompt to rotate the device.
   The right column scrolls; the player panel expands to show every player.
 - Points: villages 1, cities 2, and a manually marked Longest Road bonus of 2 with
   a minimum of five connected roads. Setup road placements are tracked in the
-  setup checklist; when rolling begins, longest road lengths start at one and
+  Roads tab; when rolling begins, longest road lengths start at one and
   can be adjusted to match the board. Played-knight counters automatically award Largest Army
   (+2) at three knights; the holder retains the bonus on ties.
   Play knight opens the robber dialog and adds a knight only when the move is
