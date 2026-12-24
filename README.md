@@ -39,6 +39,9 @@ screens show a prompt to rotate the device.
 - Roads, Knights, and Settlements tabs show one section at a time, with Settlements
   selected by default. Use arrow keys, Home, or End to switch tabs. Setup keeps
   Settlements available, with road placement controls in the setup checklist.
+- Quick actions below the roll summary let the active player add a village,
+  increase their longest road length by one, or play a knight card. Each opens
+  the relevant tab; a knight is counted only after its robber move is confirmed.
 - Shared-hex suggestions with neighbouring player avatars, one per building.
   Hexes with three neighbouring buildings cannot accept a fourth.
 - Desert hexes can be added or reused, with no number or resource payout.
