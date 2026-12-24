@@ -1,14 +1,22 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { remainingTurnSeconds } from './timer';
+import { playTurnChime } from './sound';
 import { Button, Dialog } from './ui';
 
 export function TurnTimer({ deadline, acknowledged, pausedRemainingMs, playerName, dialogOpen, onNext, onAcknowledge, onToggle }: {
   deadline: number; acknowledged: boolean; pausedRemainingMs?: number; playerName: string; dialogOpen: boolean; onNext: () => void; onAcknowledge: () => void; onToggle: () => void;
 }) {
   const [now, setNow] = useState(Date.now);
+  const chimePlayed = useRef(deadline <= now);
   const paused = pausedRemainingMs !== undefined;
   const remaining = paused ? Math.ceil(pausedRemainingMs / 1000) : remainingTurnSeconds(deadline, now);
   const expired = remaining === 0;
+  useEffect(() => {
+    if (expired && !acknowledged && !chimePlayed.current) {
+      chimePlayed.current = true;
+      playTurnChime();
+    }
+  }, [expired, acknowledged]);
   useEffect(() => {
     if (paused) return;
     const interval = window.setInterval(update, 250);

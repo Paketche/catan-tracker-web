@@ -33,6 +33,8 @@ screens show a prompt to rotate the device.
   turn. Countdown deadlines and dismissed alerts survive reloads.
   Tap the timer to pause or resume it; its icon shows the available action.
   Paused time survives reloads, and each new turn starts running automatically.
+  A short chime plays once when the countdown reaches zero, alongside the
+  visual alert. Normal taps and key presses enable audio in the browser.
 - Manually entered longest continuous road lengths, villages, city upgrades, and up to three adjacent production
   tiles per building. Names are Settlement A–Z separately for each player, with
   Village or City shown separately. Upgrading keeps the name.

@@ -9,6 +9,7 @@ import { Avatar, Button, Dialog } from './ui';
 import { useTheme } from './theme';
 import { ThemeControl } from './ThemeControl';
 import { MAX_TURN_SECONDS, MIN_TURN_SECONDS, TURN_SECONDS_STEP, normalizeTurnDuration } from './timer';
+import { enableTurnChime } from './sound';
 import './App.css';
 
 const STORAGE_KEY = 'catan-tracker-web-v1';
@@ -53,6 +54,7 @@ function LobbyPlayer({ player, index, removable, reorderable, onName, onColour, 
 }
 
 export default function App() {
+  useEffect(enableTurnChime, []);
   const { dark, changeTheme } = useTheme();
   const themeControl = <ThemeControl dark={dark} onChange={(dark) => changeTheme(dark ? 'dark' : 'light')} />;
   const [players, setPlayers] = useState(saved?.players ?? initialPlayers);
