@@ -36,9 +36,11 @@ header { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
 .player-count { background: var(--badge); border-radius: 24px; padding: 12px 18px; font-weight: 700; white-space: nowrap; }
 .button { min-height: 48px; padding: 12px 16px; border: 0; border-radius: 12px; background: var(--primary); color: var(--on-primary); font-weight: 700; }
 .button.secondary, .icon-button { background: var(--secondary); color: var(--text); }
-.actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; justify-content: flex-end; }
+.panel > .button, .lobby-left > .button, .dialog-content > .button { align-self: flex-end; }
 .panel { display: flex; flex-direction: column; gap: 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 18px; flex-shrink: 0; }
 .panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.panel-heading > .actions, .panel-heading > .button { margin-left: auto; }
 .heading-with-info { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .info-button { display: inline-grid; place-items: center; width: 44px; height: 44px; flex-shrink: 0; padding: 10px; border: 0; border-radius: 50%; background: transparent; color: var(--muted); }
 .info-button span { display: grid; place-items: center; width: 22px; height: 22px; border: 1.5px solid currentColor; border-radius: 50%; font-family: Georgia, serif; font-size: 16px; font-weight: 700; }
@@ -80,7 +82,7 @@ header { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
 .no-roll { align-items: center; justify-content: center; min-height: 120px; text-align: center; font-size: 20px; overflow-wrap: anywhere; }
 .quick-actions { display: flex; flex-direction: column; gap: 10px; flex-shrink: 0; padding: 16px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); margin-bottom: 8px; }
 .quick-actions-player { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); }
-.quick-actions .button { flex: 1; white-space: nowrap; }
+.quick-actions .button { white-space: nowrap; }
 .game-right { min-height: 0; display: flex; flex-direction: column; gap: 16px; overflow-y: auto; overflow-x: hidden; padding-bottom: 4px; overscroll-behavior-y: contain; }
 .players-panel { flex: 0 0 auto; }
 .player-list { display: flex; flex-direction: column; gap: 6px; }
@@ -91,7 +93,7 @@ header { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
 .score-column { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
 .score-column strong { font-size: 20px; white-space: nowrap; }
 .tag { font-size: 10px; color: var(--accent); font-weight: 800; text-transform: uppercase; }
-.setup-checks { font-weight: 700; color: var(--accent); }
+.setup-checks { justify-content: flex-start; font-weight: 700; color: var(--accent); }
 .road-count { font-size: 28px; min-width: 32px; text-align: center; }
 .with-avatar { display: flex; align-items: center; gap: 12px; }
 .tile-grid { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; }
@@ -131,7 +133,6 @@ header { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
 .robber-icon { width: 36px; height: 58px; flex-shrink: 0; }
 .robber-details { display: flex; gap: 12px; align-items: center; }
 .robber-title { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 64px; flex-shrink: 0; font-size: 16px; }
-.robber-panel > .button { width: 100%; }
 dialog { width: min(740px, calc(100% - 32px)); max-height: calc(100dvh - 48px); border: 0; padding: 0; border-radius: 24px; background: var(--surface); color: var(--text); box-shadow: 0 20px 80px #0003; }
 dialog::backdrop { background: var(--backdrop); }
 .dialog-content { display: flex; flex-direction: column; gap: 18px; padding: 24px; }
