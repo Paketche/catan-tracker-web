@@ -98,6 +98,9 @@ export function emptyResources(): ResourceCounts {
 }
 
 export function createTracker(game: StartedGame, turnDurationSeconds = DEFAULT_TURN_SECONDS, automaticRolls = false): TrackerState {
+  const hexes: HexTile[] = Array.from({ length: desertLimit(game.players.length) }, (_, index) => ({
+    id: 'hex-' + (index + 1), label: 'Hex ' + (index + 1), number: null, resource: 'desert',
+  }));
   return {
     automaticRolls,
     turnTimer: { durationSeconds: validTurnDuration(turnDurationSeconds) ? turnDurationSeconds : DEFAULT_TURN_SECONDS, deadline: null, acknowledged: false },
@@ -106,19 +109,23 @@ export function createTracker(game: StartedGame, turnDurationSeconds = DEFAULT_T
     roads: Object.fromEntries(game.players.map((player) => [player.id, 0])),
     knights: Object.fromEntries(game.players.map((player) => [player.id, 0])), largestArmyPlayerId: null,
     nextVillageIndex: Object.fromEntries(game.players.map((player) => [player.id, 1])),
-    buildings: [], hexes: [{ id: 'hex-1', label: 'Hex 1', number: null, resource: 'desert' }], rolls: [], turnIndex: 0, turnNumber: 1, longestRoadPlayerId: null, robberHexIds: [],
-    robberHexId: 'hex-1', robberStartInitialized: true, robberSourceRollId: null, nextBuildingId: 1, nextHexId: 2, nextRollId: 1,
+    buildings: [], hexes, rolls: [], turnIndex: 0, turnNumber: 1, longestRoadPlayerId: null, robberHexIds: [],
+    robberHexId: 'hex-1', robberStartInitialized: true, robberSourceRollId: null, nextBuildingId: 1, nextHexId: hexes.length + 1, nextRollId: 1,
   };
 }
 
 export function ensureRobberStart(state: TrackerState): TrackerState {
+  let hexes = state.hexes;
+  let nextHexId = state.nextHexId;
+  for (let count = hexes.filter((hex) => hex.resource === 'desert').length; count < desertLimit(state.players.length); count += 1) {
+    const index = nextAvailableHexNumber(hexes, nextHexId);
+    hexes = [...hexes, { id: 'hex-' + index, label: 'Hex ' + index, number: null, resource: 'desert' }];
+    nextHexId = index + 1;
+  }
+  if (hexes !== state.hexes) state = { ...state, hexes, nextHexId };
   if (state.robberStartInitialized) return state;
   if (state.robberHexId !== null) return { ...state, robberStartInitialized: true };
-  const existing = state.hexes.find((hex) => hex.resource === 'desert');
-  if (existing) return { ...state, robberHexId: existing.id, robberStartInitialized: true };
-  const index = nextAvailableHexNumber(state.hexes, state.nextHexId);
-  const desert: HexTile = { id: 'hex-' + index, label: 'Hex ' + index, number: null, resource: 'desert' };
-  return { ...state, hexes: [...state.hexes, desert], robberHexId: desert.id, nextHexId: index + 1, robberStartInitialized: true };
+  return { ...state, robberHexId: state.hexes.find((hex) => hex.resource === 'desert')!.id, robberStartInitialized: true };
 }
 
 export function ensureVillageIndexes(state: TrackerState): TrackerState {
@@ -258,9 +265,9 @@ export function trackerReducer(state: TrackerState, action: TrackerAction): Trac
       const usedNewHexes = action.newHexes.filter((hex) => hexIds.includes(hex.id));
       const updatedHexes = action.updatedHexes ?? [];
       if (updatedHexes.some((hex) => !hexIds.includes(hex.id) || !state.hexes.some((saved) => saved.id === hex.id)
-        || !validHex(hex))
+        || !validHex(hex) || (hex.resource === 'desert') !== (state.hexes.find((saved) => saved.id === hex.id)?.resource === 'desert'))
         || new Set(updatedHexes.map((hex) => hex.id)).size !== updatedHexes.length) return state;
-      if (usedNewHexes.some((hex) => !validHex(hex)
+      if (usedNewHexes.some((hex) => hex.resource === 'desert' || !validHex(hex)
         || !/^hex-[1-9][0-9]*$/.test(hex.id) || state.hexes.some((saved) => saved.id === hex.id))
         || new Set(usedNewHexes.map((hex) => hex.id)).size !== usedNewHexes.length) return state;
       const hexes = [...state.hexes.map((hex) => {
@@ -325,9 +332,10 @@ export function trackerReducer(state: TrackerState, action: TrackerAction): Trac
     }
     case 'robber': {
       if (state.phase === 'placement') return state;
+      if (action.hexId === state.robberHexId) return state;
       if (action.sourceRollId !== undefined && (action.recordSeven || currentTurnRoll(state)?.id !== action.sourceRollId || currentTurnRoll(state)?.total !== 7)) return state;
       const newHexes = action.newHexes ?? [];
-      if (newHexes.some((hex) => !validHex(hex) || !/^hex-[1-9][0-9]*$/.test(hex.id)
+      if (newHexes.some((hex) => hex.resource === 'desert' || !validHex(hex) || !/^hex-[1-9][0-9]*$/.test(hex.id)
         || state.hexes.some((saved) => saved.id === hex.id)) || new Set(newHexes.map((hex) => hex.id)).size !== newHexes.length) return state;
       const hexes = [...state.hexes, ...newHexes.map((hex) => ({ ...hex, label: 'Hex ' + Number(hex.id.slice(4)) }))];
       if (hexes.filter((hex) => hex.resource === 'desert').length > desertLimit(state.players.length)) return state;

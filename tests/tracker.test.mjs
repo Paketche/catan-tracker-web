@@ -29,14 +29,14 @@ test('new games start the robber on a reusable desert and allocate the next tile
     const initial = state.hexes.find((hex) => hex.id === state.robberHexId);
     assert.equal(initial.resource, 'desert');
     assert.equal(initial.number, null);
-    assert.equal(state.hexes.length, 1);
-    assert.equal(state.nextHexId, 2);
-    assert.equal(nextAvailableHexNumber(state.hexes, state.nextHexId), 2);
+    assert.equal(state.hexes.length, count >= 5 ? 2 : 1);
+    assert.equal(state.nextHexId, count >= 5 ? 3 : 2);
+    assert.equal(nextAvailableHexNumber(state.hexes, state.nextHexId), count >= 5 ? 3 : 2);
     assert.equal(robberHexChoices(state)[0], initial);
     assert.equal(existingHexSuggestions(state, [], null, 'desert')[0].hex, initial);
     state = addBuilding(state, players[0].id, [initial.id]);
     assert.equal(state.buildings[0].hexIds[0], initial.id);
-    assert.equal(state.hexes.length, 1);
+    assert.equal(state.hexes.length, count >= 5 ? 2 : 1);
   }
 });
 
@@ -53,7 +53,7 @@ test('older untracked robber starts migrate once, reusing deserts and preserving
   assert.equal(reused.hexes.length, 2);
   const tracked = ensureRobberStart({ ...legacy, robberHexId: wood.id });
   assert.equal(tracked.robberHexId, wood.id);
-  assert.equal(tracked.hexes.length, 1);
+  assert.equal(tracked.hexes.length, 2);
   const deliberatelyUntracked = trackerReducer({ ...migrated, phase: 'playing' }, { type: 'robber', hexId: null, recordSeven: false });
   assert.equal(ensureRobberStart(deliberatelyUntracked).robberHexId, null);
 });
@@ -84,7 +84,7 @@ test('current-turn rolls reset on advancement without losing history or reappear
   state = trackerReducer(state, { type: 'nextTurn' });
   assert.equal(state.players[state.turnIndex].id, 'alice');
   assert.equal(currentTurnRoll(state), undefined);
-  state = trackerReducer(state, { type: 'robber', hexId: null, recordSeven: true });
+  state = trackerReducer(state, { type: 'roll', total: 7 });
   assert.equal(currentTurnRoll(state).total, 7);
   assert.equal(currentTurnRoll(state).turnNumber, 4);
 });
@@ -122,28 +122,36 @@ test('a current-turn roll is required; prior rolls, robber moves, and knights do
   }
 });
 
-test('games allow one desert for three/four players and two for five/six, across both add-hex flows', () => {
+test('deserts cannot be added through villages, robber moves, or knight cards', () => {
   for (const count of [3, 4, 5, 6]) {
     const players = Array.from({ length: count }, (_, index) => ({ id: 'p' + index, name: 'Player ' + index, colour: 'red' }));
-    let state = playingTracker({ randomized: false, players });
-    state = addBuilding(state, players[0].id, [desert.id], [desert]);
-    assert.equal(state.hexes.filter((hex) => hex.resource === 'desert').length, 1);
-    const second = { ...desert, id: 'hex-11' };
-    const added = trackerReducer(state, { type: 'robber', hexId: second.id, recordSeven: false, newHexes: [second] });
-    if (count < 5) {
-      assert.equal(added, state);
-      assert.equal(addBuilding(state, players[1].id, [second.id], [second]), state);
-    } else {
-      assert.equal(added.hexes.filter((hex) => hex.resource === 'desert').length, 2);
-      const third = { ...desert, id: 'hex-12' };
-      assert.equal(addBuilding(added, players[1].id, [third.id], [third]), added);
-      assert.equal(trackerReducer(added, { type: 'playKnight', playerId: players[0].id, hexId: third.id, newHexes: [third] }), added);
-    }
+    // Even a legacy registry with missing deserts cannot create them through actions.
+    const state = playingTracker({ randomized: false, players });
+    assert.equal(addBuilding(state, players[0].id, [desert.id], [desert]), state);
+    assert.equal(trackerReducer(state, { type: 'robber', hexId: desert.id, recordSeven: false, newHexes: [desert] }), state);
+    assert.equal(trackerReducer(state, { type: 'playKnight', playerId: players[0].id, hexId: desert.id, newHexes: [desert] }), state);
+  }
+});
+
+test('saved games gain missing deserts without moving the robber or colliding with tile identifiers', () => {
+  for (const count of [3, 4, 5, 6]) {
+    const players = Array.from({ length: count }, (_, index) => ({ id: 'p' + index, name: 'Player ' + index, colour: 'red' }));
+    const original = { ...playingTracker({ randomized: false, players }), hexes: [wood, desert], nextHexId: 1, robberHexId: wood.id };
+    const migrated = ensureRobberStart(original);
+    assert.equal(migrated.hexes.filter((hex) => hex.resource === 'desert').length, count >= 5 ? 2 : 1);
+    assert.equal(migrated.robberHexId, wood.id);
+    assert.equal(migrated.hexes[0], wood);
+    assert.equal(migrated.hexes[1], desert);
+    assert.equal(new Set(migrated.hexes.map((hex) => hex.id)).size, migrated.hexes.length);
+    assert.equal(ensureRobberStart(migrated), migrated);
+    const withoutDeserts = ensureRobberStart({ ...original, hexes: [wood], robberHexId: null });
+    assert.equal(withoutDeserts.hexes.filter((hex) => hex.resource === 'desert').length, count >= 5 ? 2 : 1);
+    assert.equal(withoutDeserts.robberHexId, null);
   }
 });
 
 test('deserts can be shared and upgraded but produce and block no resources', () => {
-  let state = addBuilding(playingTracker(game), 'alice', [desert.id, wood.id], [desert, wood]);
+  let state = addBuilding({ ...playingTracker(game), hexes: [desert] }, 'alice', [desert.id, wood.id], [wood]);
   state = addBuilding(state, 'bob', [desert.id]);
   state = trackerReducer(state, { type: 'buildingKind', id: state.buildings[1].id, kind: 'city' });
   state = trackerReducer(state, { type: 'robber', hexId: desert.id, recordSeven: false });
@@ -163,15 +171,17 @@ test('deserts can be shared and upgraded but produce and block no resources', ()
   assert.equal(restored.robberHexId, desert.id);
 });
 
-test('desert edits respect capacity, allow releasing it, and reject numbered deserts', () => {
-  let state = addBuilding(playingTracker(game), 'alice', [desert.id, wood.id], [desert, wood]);
+test('desert identities are fixed and numbered deserts are rejected', () => {
+  let state = addBuilding({ ...playingTracker(game), hexes: [desert] }, 'alice', [desert.id, wood.id], [wood]);
   const building = state.buildings[0];
   const update = (updatedHexes) => trackerReducer(state, { type: 'saveBuilding', id: building.id, playerId: 'alice', hexIds: building.hexIds, newHexes: [], updatedHexes });
   assert.equal(update([{ ...wood, resource: 'desert', number: null }]), state);
   assert.equal(update([{ ...desert, number: 8 }]), state);
-  const changed = update([{ ...desert, resource: 'wood', number: 8 }, { ...wood, resource: 'desert', number: null }]);
-  assert.equal(changed.hexes.find((hex) => hex.id === wood.id).resource, 'desert');
-  assert.equal(changed.hexes.find((hex) => hex.id === desert.id).number, 8);
+  assert.equal(update([{ ...desert, resource: 'wood', number: 8 }]), state);
+  assert.equal(update([{ ...desert, resource: 'wood', number: 8 }, { ...wood, resource: 'desert', number: null }]), state);
+  const changed = update([{ ...wood, resource: 'brick', number: 8 }]);
+  assert.equal(changed.hexes.find((hex) => hex.id === wood.id).resource, 'brick');
+  assert.equal(changed.hexes.find((hex) => hex.id === desert.id).resource, 'desert');
   const initial = playingTracker(game);
   assert.equal(addBuilding(initial, 'alice', [desert.id], [{ ...desert, number: 6 }]), initial);
 });
@@ -204,6 +214,21 @@ test('playing a knight commits its robber move and count together without record
   const desert = trackerReducer(added, { type: 'playKnight', playerId: 'alice', hexId: null });
   assert.equal(desert.robberHexId, null);
   assert.equal(desert.knights.alice, 2);
+});
+
+test('robber moves require a different tile, including rolls of 7 and knight cards', () => {
+  let state = trackerReducer(preparedGame(), { type: 'robber', hexId: wood.id, recordSeven: false });
+  for (const recordSeven of [false, true]) {
+    assert.equal(trackerReducer(state, { type: 'robber', hexId: wood.id, recordSeven }), state);
+  }
+  assert.equal(trackerReducer(state, { type: 'playKnight', playerId: 'alice', hexId: wood.id }), state);
+  state = trackerReducer(state, { type: 'roll', total: 7 });
+  const sourceRollId = currentTurnRoll(state).id;
+  assert.equal(trackerReducer(state, { type: 'robber', hexId: wood.id, recordSeven: false, sourceRollId }), state);
+  const moved = trackerReducer(state, { type: 'robber', hexId: wheat.id, recordSeven: false, sourceRollId });
+  assert.equal(moved.robberHexId, wheat.id);
+  assert.equal(moved.rolls.length, state.rolls.length);
+  assert.equal(trackerReducer(moved, { type: 'undoRoll' }).robberHexId, wood.id);
 });
 
 test('invalid knight moves leave robber, counts, and hexes unchanged', () => {

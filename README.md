@@ -50,13 +50,15 @@ screens show a prompt to rotate the device.
   disabled once that piece has been placed for the current placement.
 - Shared-hex suggestions with neighbouring player avatars, one per building.
   Hexes with three neighbouring buildings cannot accept a fourth.
-- Desert hexes can be added or reused, with no number or resource payout.
-  New games start with a desert hex and the robber on it; reuse that desert
-  when placing adjacent settlements. Older untracked starting positions migrate
-  to a desert without changing an already tracked robber position.
-  Games allow one desert for 3–4 players and two for 5–6 players.
+- Games automatically start with one desert for 3–4 players or two for 5–6,
+  with the robber on the first desert. Reuse these hexes for adjacent settlements
+  and robber moves; deserts cannot be created or changed into productive hexes.
+  Saved games gain any missing deserts without changing the robber’s position.
+  Deserts have no production number or resource payout.
 - Per-roll resource production, robber blocking, adding previously unentered
   robber tiles, undo, and fixed player turn order.
+  The robber dialog marks its current hex with a robber icon and Current label;
+  confirmation requires selecting a different hex, including knight moves.
   Enable Automatic dice rolls in the lobby to replace the number pad with a
   Roll die button in the empty turn summary. It rolls two six-sided dice and
   records their total. Automatic rolls start off in each fresh lobby; an

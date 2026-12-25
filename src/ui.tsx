@@ -115,12 +115,13 @@ export function AddHexCard({ onClick }: { onClick: () => void }) {
 export function HexFields({ number, resource, onNumber, onResource }: {
   number: number | null; resource: HexResource | null; onNumber: (number: number) => void; onResource: (resource: HexResource) => void;
 }) {
+  if (resource === 'desert') return <div className="heading-with-info"><strong>Desert</strong><Info label="Desert">Deserts are added automatically for the player count and cannot be changed. They have no production number and produce no resources.</Info></div>;
   return <>
-    {resource !== 'desert' && <><span>Production number</span><div className="tile-grid">{ROLL_NUMBERS.map((value) =>
+    <span>Production number</span><div className="tile-grid">{ROLL_NUMBERS.map((value) =>
       <button key={value} type="button" aria-label={'Production number ' + value} aria-pressed={number === value}
         className={'number-choice' + (number === value ? ' selected' : '')} onClick={() => onNumber(value)}>{value}</button>
-    )}</div></>}
-    <div className="heading-with-info"><span>Hex type</span>{resource === 'desert' && <Info label="Desert">Desert has no production number and produces no resources.</Info>}</div><div className="tile-grid">{HEX_RESOURCES.map((value) =>
+    )}</div>
+    <span>Hex type</span><div className="tile-grid">{HEX_RESOURCES.filter((value) => value.id !== 'desert').map((value) =>
       <button key={value.id} type="button" aria-pressed={resource === value.id} className={'resource-choice' + (resource === value.id ? ' selected' : '')}
         onClick={() => onResource(value.id)}><span className="resource-dot" style={{ backgroundColor: value.colour }} /><strong>{value.name}</strong></button>
     )}</div>
