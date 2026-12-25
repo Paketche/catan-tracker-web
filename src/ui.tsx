@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { PLAYER_COLOURS, type Player } from './game';
 import { HEX_RESOURCES, ROLL_NUMBERS, type Building, type HexTile, type HexResource } from './tracker';
 
@@ -8,7 +8,40 @@ export function Button({ children, onClick, disabled = false, secondary = false 
   return <button type="button" className={secondary ? 'button secondary' : 'button'} disabled={disabled} onClick={onClick}>{children}</button>;
 }
 
-export function Dialog({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+export function Info({ label, children }: { label: string; children: ReactNode }) {
+  const id = useId();
+  const trigger = useRef<HTMLButtonElement>(null);
+  const popup = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+  function position() {
+    const button = trigger.current;
+    const content = popup.current;
+    if (!button || !content) return;
+    const anchor = button.getBoundingClientRect();
+    const box = content.getBoundingClientRect();
+    const left = Math.max(12, Math.min(anchor.right - box.width, window.innerWidth - box.width - 12));
+    const below = anchor.bottom + 8;
+    const top = below + box.height <= window.innerHeight - 12 ? below : Math.max(12, anchor.top - box.height - 8);
+    content.style.left = left + 'px'; content.style.top = top + 'px';
+  }
+  useEffect(() => {
+    if (!open) return;
+    window.addEventListener('resize', position);
+    document.addEventListener('scroll', position, true);
+    return () => { window.removeEventListener('resize', position); document.removeEventListener('scroll', position, true); };
+  }, [open]);
+  return <>
+    <button ref={trigger} type="button" className="info-button" aria-label={'About ' + label} aria-haspopup="dialog" aria-expanded={open} aria-controls={id} popoverTarget={id}><span aria-hidden="true">i</span></button>
+    <div ref={popup} id={id} popover="auto" className="info-popover" role="dialog" aria-label={label + ' help'} onToggle={(event) => {
+      const opened = event.newState === 'open'; setOpen(opened); if (opened) position();
+    }}>
+      <div className="info-popover-heading"><h3>{label}</h3><button type="button" className="info-close" aria-label={'Close ' + label + ' help'} popoverTarget={id} popoverTargetAction="hide">×</button></div>
+      <div className="info-content">{children}</div>
+    </div>
+  </>;
+}
+
+export function Dialog({ title, onClose, children, help }: { title: string; onClose: () => void; children: ReactNode; help?: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const dialog = ref.current!; dialog.showModal(); return () => dialog.close();
@@ -19,7 +52,7 @@ export function Dialog({ title, onClose, children }: { title: string; onClose: (
       if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) onClose();
     }
   }}>
-    <div className="dialog-content"><h2>{title}</h2>{children}</div>
+    <div className="dialog-content"><div className="heading-with-info"><h2>{title}</h2>{help && <Info label={title}>{help}</Info>}</div>{children}</div>
   </dialog>;
 }
 
@@ -87,10 +120,9 @@ export function HexFields({ number, resource, onNumber, onResource }: {
       <button key={value} type="button" aria-label={'Production number ' + value} aria-pressed={number === value}
         className={'number-choice' + (number === value ? ' selected' : '')} onClick={() => onNumber(value)}>{value}</button>
     )}</div></>}
-    <span>Hex type</span><div className="tile-grid">{HEX_RESOURCES.map((value) =>
+    <div className="heading-with-info"><span>Hex type</span>{resource === 'desert' && <Info label="Desert">Desert has no production number and produces no resources.</Info>}</div><div className="tile-grid">{HEX_RESOURCES.map((value) =>
       <button key={value.id} type="button" aria-pressed={resource === value.id} className={'resource-choice' + (resource === value.id ? ' selected' : '')}
         onClick={() => onResource(value.id)}><span className="resource-dot" style={{ backgroundColor: value.colour }} /><strong>{value.name}</strong></button>
     )}</div>
-    {resource === 'desert' && <small>Desert has no production number and produces no resources.</small>}
   </>;
 }

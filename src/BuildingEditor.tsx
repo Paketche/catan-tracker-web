@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { adjacentHexes, adjacentHexLabel, desertLimit, existingHexSuggestions, hexNeighbours, nextAvailableHexNumber, type Building, type HexTile, type HexResource, type TrackerAction, type TrackerState } from './tracker';
-import { AddHexCard, Button, Dialog, HexCard, HexFields } from './ui';
+import { AddHexCard, Button, Dialog, HexCard, HexFields, Info } from './ui';
 
 export function BuildingEditor({ state, playerId, building, onClose, onSave }: {
   state: TrackerState; playerId: string; building: Building | null; onClose: () => void; onSave: (action: TrackerAction) => void;
@@ -43,8 +43,7 @@ export function BuildingEditor({ state, playerId, building, onClose, onSave }: {
     closeForm();
   }
 
-  return <Dialog title={building ? 'Edit ' + building.label : 'Add a village'} onClose={onClose}>
-    <p>Select up to three hexes, including desert. Tap an added hex to edit or remove it. Sea needs no entry.</p>
+  return <Dialog title={building ? 'Edit ' + building.label : 'Add a village'} help="Select up to three hexes, including desert. Tap an added hex to edit or remove it. Sea needs no entry." onClose={onClose}>
     <h3>Adjacent hexes · {ids.length}/3</h3>
     <div className="tile-grid">{adjacentHexes(hexes, ids).map((hex) => <HexCard key={hex.id} hex={hex} selected
       label={adjacentHexLabel(ids, hex.id)} neighbours={hexNeighbours(neighbourState, hex.id)} blocked={hex.id === state.robberHexId} onClick={() => edit(hex)} />)}
@@ -52,16 +51,16 @@ export function BuildingEditor({ state, playerId, building, onClose, onSave }: {
     </div>
     {adding && <div className="hex-editor">
       {!editingId && state.hexes.some((hex) => !ids.includes(hex.id)) && <section className="existing-section">
-        <h3>Existing hexes</h3><p>Tap a tile to reuse it. Number and resource selections below filter these suggestions.</p>
+        <div className="heading-with-info"><h3>Existing hexes</h3><Info label="Existing hexes">Tap a tile to reuse it. Number and resource selections below filter these suggestions.</Info></div>
         <div className="tile-grid">{suggestions.map(({ hex }) => <HexCard key={hex.id} hex={hex} neighbours={hexNeighbours(neighbourState, hex.id)} blocked={hex.id === state.robberHexId}
           onClick={() => { setIds((ids) => ids.length < 3 && !ids.includes(hex.id) ? [...ids, hex.id] : ids); closeForm(); }} />)}</div>
         {suggestions.length === 0 && <p>No matching existing hexes.</p>}
       </section>}
-      <section className="new-section"><h3>{editingId ? 'Edit ' + adjacentHexLabel(ids, editingId) : 'Add hex'}</h3>
+      <section className="new-section"><div className="heading-with-info"><h3>{editingId ? 'Edit ' + adjacentHexLabel(ids, editingId) : 'Add hex'}</h3>
         {editingId && state.buildings.some((item) => item.id !== building?.id && item.hexIds.includes(editingId)) &&
-          <p>This hex is shared. Changes apply to all buildings using it when you save the village.</p>}
+          <Info label="Shared hex">This hex is shared. Changes apply to all buildings using it when you save the village.</Info>}</div>
         <HexFields number={number} resource={resource} onNumber={setNumber} onResource={(value) => { setResource(value); if (value === 'desert') setNumber(null); }} />
-        {desertFull && <small>All {desertLimit(state.players.length)} desert hexes are already added. Reuse an existing desert.</small>}
+        {desertFull && <div className="heading-with-info"><small role="status">Desert limit reached.</small><Info label="Desert limit">All {desertLimit(state.players.length)} desert hexes are already added. Reuse an existing desert.</Info></div>}
         <div className="actions"><Button disabled={!canSave} onClick={saveHex}>{editingId ? 'Save' : 'Add'}</Button>
           {editingId && <Button secondary onClick={removeHex}>Remove</Button>}<Button secondary onClick={closeForm}>Cancel</Button></div>
       </section>

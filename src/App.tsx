@@ -5,7 +5,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { applyPlayerDrop, choosePlayerColour, lobbyError, PLAYER_COLOURS, startGame, type Player } from './game';
 import { createTracker, ensureRobberStart, ensureVillageIndexes, trackerReducer, type TrackerState } from './tracker';
 import { TrackerScreen } from './TrackerScreen';
-import { Avatar, Button, Dialog } from './ui';
+import { Avatar, Button, Dialog, Info } from './ui';
 import { useTheme } from './theme';
 import { ThemeControl } from './ThemeControl';
 import { MAX_TURN_SECONDS, MIN_TURN_SECONDS, TURN_SECONDS_STEP, normalizeTurnDuration } from './timer';
@@ -87,31 +87,29 @@ export default function App() {
     if (colour && players.length < 6) setPlayers((players) => [...players, { id: crypto.randomUUID(), name: '', colour: colour.id }]);
   }
   return <>
-    <div className="rotate-notice"><strong>Catan Tracker</strong><p>Turn your iPad to landscape to play.</p>{themeControl}</div>
-    <main>{savingError && <div role="status" className="storage-notice">This browser could not save the game. Keep this page open to retain your progress.</div>}
+    <div className="rotate-notice"><strong>Catan Tracker</strong><div className="heading-with-info"><strong>Landscape required</strong><Info label="Screen orientation">Turn your iPad to landscape to play.</Info></div>{themeControl}</div>
+    <main>{savingError && <div role="status" className="storage-notice"><span>This browser could not save the game.</span><Info label="Saving your game">Keep this page open to retain your progress.</Info></div>}
       {tracker ? <TrackerScreen state={tracker} dispatch={(action) => setTracker((state) => state ? trackerReducer(state, action) : state)} onExit={() => { setTracker(null); setAutomaticRolls(false); }} themeControl={themeControl} />
-        : <><header><div className="heading"><span className="eyebrow">Catan Tracker</span><h1>Gather your players</h1><p>Choose your colours. Set the order. Let’s play.</p></div>{themeControl}<span className="player-count">{players.length} / 6 players</span></header>
-          <div className="lobby-columns"><section className="lobby-left"><div><h2>Players</h2><p>{randomized ? 'Turn off Randomize order to reorder players. Tap a colour to change it.' : 'Drag the ≡ handle to reorder. Tap a colour to change it.'}</p></div>
+        : <><header><div className="heading"><span className="eyebrow">Catan Tracker</span><div className="heading-with-info"><h1>Gather your players</h1><Info label="Game setup">Choose your colours. Set the order. Let’s play.</Info></div></div>{themeControl}<span className="player-count">{players.length} / 6 players</span></header>
+          <div className="lobby-columns"><section className="lobby-left"><div><div className="heading-with-info"><h2>Players</h2><Info label="Players">{randomized ? 'Tap a colour to change it.' : 'Drag the ≡ handle to reorder. Tap a colour to change it.'}</Info></div></div>
             <div className="lobby-list"><DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={dragEnd}><SortableContext items={players.map((player) => player.id)} strategy={verticalListSortingStrategy}>
               {players.map((player, index) => <LobbyPlayer key={player.id} player={player} index={index} removable={players.length > 3} reorderable={!randomized}
                 onName={(name) => setPlayers((players) => players.map((item) => item.id === player.id ? { ...item, name } : item))}
                 onColour={() => setColourPlayer(player.id)} onRemove={() => setPlayers((players) => players.filter((item) => item.id !== player.id))} />)}
             </SortableContext></DndContext></div>
             {!keyboard && players.length < 6 && <Button secondary onClick={addPlayer}>+ Add player</Button>}
-          </section><aside className="lobby-right"><section className="panel"><h2>Ready to settle?</h2><p role="status">{error ?? 'Everyone is ready. Time to start your game.'}</p><Button disabled={!!error} onClick={() => { if (!error) setTracker(createTracker(startGame(players, randomized), turnDurationSeconds, automaticRolls)); }}>Start Game</Button></section><section className="panel"><h2>Turn order</h2><label className="switch-row"><span>Randomize order</span><input type="checkbox" role="switch" checked={randomized} onChange={(event) => setRandomized(event.target.checked)} /></label>
-            <p>{randomized ? 'We’ll shuffle once when you start the game.' : 'Players take turns in the order shown. Drag their handles to change it.'}</p>
+          </section><aside className="lobby-right"><section className="panel"><div className="heading-with-info"><h2>Ready to settle?</h2><Info label="Starting a game">Choose 3–6 players with names and unique colours, then start the game.</Info></div><p role="status">{error ?? 'Everyone is ready.'}</p><Button disabled={!!error} onClick={() => { if (!error) setTracker(createTracker(startGame(players, randomized), turnDurationSeconds, automaticRolls)); }}>Start Game</Button></section><section className="panel"><div className="heading-with-info"><h2>Turn order</h2><Info label="Turn order">{randomized ? 'We’ll shuffle once when you start the game.' : 'Players take turns in the order shown. Drag their handles to change it.'}</Info></div><label className="switch-row"><span>Randomize order</span><input type="checkbox" role="switch" checked={randomized} onChange={(event) => setRandomized(event.target.checked)} /></label>
             {!randomized && players.map((player, index) => <div className="order-preview" key={player.id}><span>{index + 1}</span><Avatar player={player} /><span>{player.name.trim() || 'Player ' + (index + 1)}</span></div>)}
-          </section><section className="panel"><h2>Turn timer</h2><p id="turn-time-help">Starts when rolling begins and resets for each new turn.</p>
+          </section><section className="panel"><div className="heading-with-info"><h2>Turn timer</h2><Info label="Turn timer"><p id="turn-time-help">Starts when rolling begins and resets for each new turn.</p><p>Tap the timer to pause or resume it. At zero, a chime and alert mark the end of your turn time.</p></Info></div>
             <div className="turn-duration"><label htmlFor="turn-duration">Time per turn</label><output htmlFor="turn-duration">{turnDurationSeconds} seconds</output>
               <input id="turn-duration" type="range" min={MIN_TURN_SECONDS} max={MAX_TURN_SECONDS} step={TURN_SECONDS_STEP} value={turnDurationSeconds}
                 aria-describedby="turn-time-help" aria-valuetext={turnDurationSeconds + ' seconds'} onChange={(event) => setTurnDurationSeconds(Number(event.target.value))} />
               <div className="turn-duration-limits"><span>60s</span><span>180s</span></div></div>
-          </section><section className="panel"><h2>Dice</h2><label className="switch-row"><span>Automatic dice rolls</span><input type="checkbox" role="switch" checked={automaticRolls} onChange={(event) => setAutomaticRolls(event.target.checked)} /></label>
-            <p>{automaticRolls ? 'Tap Roll die during your turn to roll two dice in the app.' : 'Roll physical dice and tap their total on the number pad.'}</p>
+          </section><section className="panel"><div className="heading-with-info"><h2>Dice</h2><Info label="Dice">{automaticRolls ? 'Tap Roll die during your turn to roll two dice in the app.' : 'Roll physical dice and tap their total on the number pad.'}</Info></div><label className="switch-row"><span>Automatic dice rolls</span><input type="checkbox" role="switch" checked={automaticRolls} onChange={(event) => setAutomaticRolls(event.target.checked)} /></label>
           </section></aside></div>
         </>}
     </main>
-    {chosen && <Dialog title="Choose a colour" onClose={() => setColourPlayer(null)}><p>Choosing a used colour swaps it with that player.</p><div className="colour-grid">{PLAYER_COLOURS.map((colour) => <button key={colour.id} className={'colour-choice' + (colour.id === chosen.colour ? ' selected' : '')} aria-pressed={colour.id === chosen.colour}
+    {chosen && <Dialog title="Choose a colour" help="Choosing a used colour swaps it with that player." onClose={() => setColourPlayer(null)}><div className="colour-grid">{PLAYER_COLOURS.map((colour) => <button key={colour.id} className={'colour-choice' + (colour.id === chosen.colour ? ' selected' : '')} aria-pressed={colour.id === chosen.colour}
       onClick={() => { setPlayers((players) => choosePlayerColour(players, chosen.id, colour.id)); setColourPlayer(null); }}><span style={{ backgroundColor: colour.hex }}>{colour.id === chosen.colour ? '✓' : ''}</span>{colour.name}</button>)}</div><Button secondary onClick={() => setColourPlayer(null)}>Cancel</Button></Dialog>}
   </>;
 }

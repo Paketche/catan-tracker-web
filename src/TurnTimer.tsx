@@ -38,8 +38,8 @@ export function TurnTimer({ deadline, acknowledged, pausedRemainingMs, playerNam
         <strong role="timer" aria-label="Time remaining in turn">{time}</strong>
       </span>
     </button>
-    {expired && !acknowledged && !dialogOpen && <Dialog title="Turn finished" onClose={onAcknowledge}>
-      <p>{playerName}’s turn time has finished. Start the next turn, or close this alert to finish up.</p>
+    {expired && !acknowledged && !dialogOpen && <Dialog title="Turn finished" help="Start the next turn, or choose OK to close this alert and finish up." onClose={onAcknowledge}>
+      <p>{playerName}’s turn time has finished.</p>
       <div className="actions turn-timer-actions"><Button onClick={onNext}>Next turn</Button><Button secondary onClick={onAcknowledge}>OK</Button></div>
     </Dialog>}
   </>;

@@ -20,6 +20,8 @@ screens show a prompt to rotate the device.
 
 - Light and dark themes, with a sun/moon switch in the lobby and game headers.
   The app follows your device appearance until you switch; your choice is saved locally.
+- Explanatory text is available through i buttons beside headings. Help pop-ups
+  close with an outside tap, their close button, or Escape, including inside editors.
 - Lobby for 3–6 named players, coloured avatars, a colour picker, touch and keyboard
   drag reordering, and a choice of list order or a one-time random shuffle.
   Random order is the default; turn it off to reorder players using drag handles.

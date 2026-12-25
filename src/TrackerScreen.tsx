@@ -4,7 +4,7 @@ import { RobberDialog } from './RobberDialog';
 import { TurnTimer } from './TurnTimer';
 import { rollDice } from './game';
 import { adjacentHexLabel, calculatePoints, currentTurnRoll, DICE_NUMBERS, hexNeighbours, placementOrder, placementProgress, RESOURCES, trackerReducer, type Building, type ResourceCounts, type TrackerAction, type TrackerState } from './tracker';
-import { Avatar, BuildingIcon, Button, HexCard, RobberIcon } from './ui';
+import { Avatar, BuildingIcon, Button, HexCard, Info, RobberIcon } from './ui';
 
 const SECTION_TABS = [{ id: 'settlements', label: 'Settlements' }, { id: 'roads', label: 'Roads' }, { id: 'knights', label: 'Knights' }] as const;
 type SectionTab = typeof SECTION_TABS[number]['id'];
@@ -84,16 +84,15 @@ export function TrackerScreen({ state, dispatch, onExit, themeControl }: { state
       <Button secondary onClick={() => { if (window.confirm('End this game and return to the lobby? Roads, buildings, and roll history will be cleared.')) onExit(); }}>End game</Button>
     </header>
     <div className="game-columns"><section className="game-left">
-      {placing && <section className="panel"><h2>Setup phase · Round {state.placementStep < state.players.length ? '1' : '2'} of 2</h2>
-        <p>{active.name} places one village and one road.</p>
+      {placing && <section className="panel"><div className="heading-with-info"><h2>Setup phase · Round {state.placementStep < state.players.length ? '1' : '2'} of 2</h2><Info label="Setup placement">{active.name} places one village and one road.</Info></div>
         <div className="actions setup-checks"><span>{progress.villagePlaced ? '✓ Village placed' : '○ Place a village'}</span><span>{progress.roadPlaced ? '✓ Road placed' : '○ Place a road'}</span></div>
         <small>Remaining: {placementOrder(state.players).slice(state.placementStep).map((id, index) => <span key={index}>
           {index > 0 ? ' → ' : ''}{index === 0 ? <strong>{state.players.find((player) => player.id === id)!.name}</strong> : state.players.find((player) => player.id === id)!.name}
         </span>)}</small>{!canEdit && <Button secondary onClick={() => setSelectedId(active.id)}>View {active.name}</Button>}
       </section>}
-      {!placing && (last ? <section className="panel"><div className="panel-heading"><h2>{roller?.name} Rolled: {last.total}</h2><div className="actions">
+      {!placing && (last ? <section className="panel"><div className="panel-heading"><div className="heading-with-info"><h2>{roller?.name} Rolled: {last.total}</h2><Info label="Roll results">{last.total === 7 ? 'No resources are produced on a 7. Choose Move robber to move it.' : 'Resources produced by this roll. Resources blocked by the robber are crossed out.'}</Info></div><div className="actions">
         {last.total === 7 && <Button onClick={() => setRobber({ sourceRollId: last.id })}>Move robber</Button>}<Button secondary onClick={() => dispatch({ type: 'undoRoll' })}>Undo roll</Button></div></div>
-        <p>{last.total === 7 ? 'Robber roll — no resources produced.' : 'Resources produced by this roll'}</p>
+        {last.total === 7 && <p>Robber roll — no resources produced.</p>}
         {last.total !== 7 && state.players.map((player) => <div className="production-row" key={player.id}><div className="production-player"><Avatar player={player} /><strong>{player.name}</strong></div><Production counts={last.production[player.id]} blocked={last.blockedProduction?.[player.id]} /></div>)}
       </section> : <section ref={rollSection} className="panel no-roll" role="status"><strong>{active.name} has not rolled yet.</strong>
         {state.automaticRolls && <Button onClick={() => dispatch({ type: 'roll', total: rollDice() })}>Roll die</Button>}
@@ -107,21 +106,20 @@ export function TrackerScreen({ state, dispatch, onExit, themeControl }: { state
       <div className="section-tabs" role="tablist" aria-label="Player sections" onKeyDown={navigateTabs}>{SECTION_TABS.map((tab) => <button key={tab.id} type="button" role="tab"
         id={tabId + '-' + tab.id + '-tab'} aria-controls={tabId + '-' + tab.id + '-panel'} aria-selected={activeSection === tab.id} tabIndex={activeSection === tab.id ? 0 : -1}
         disabled={placing && tab.id === 'knights'} onClick={() => setSection(tab.id)}>{tab.label}</button>)}</div>
-      {activeSection === 'roads' && <section className="panel" role="tabpanel" id={tabId + '-roads-panel'} aria-labelledby={tabId + '-roads-tab'}><div className="panel-heading"><h2 className="with-avatar"><Avatar player={selected} />{selected.name}’s {placing ? 'setup roads' : 'longest road'}</h2>{roadControls}</div>
-        {placing ? <p>Place one road for each setup placement.</p> : <><p>Set the length of this player’s longest continuous road.</p>
+      {activeSection === 'roads' && <section className="panel" role="tabpanel" id={tabId + '-roads-panel'} aria-labelledby={tabId + '-roads-tab'}><div className="panel-heading"><div className="heading-with-info"><h2 className="with-avatar"><Avatar player={selected} />{selected.name}’s {placing ? 'setup roads' : 'longest road'}</h2>
+        <Info label={placing ? 'Setup roads' : 'Longest road'}>{placing ? 'Place one road for each setup placement.' : 'Set the length of this player’s longest continuous road. At least 5 connected roads are needed to mark Longest Road.'}</Info></div>{roadControls}</div>
+        {!placing &&
         <div className="panel-heading"><small>Longest Road · {holder ? holder.name + ' (+2 points)' : 'Unclaimed'}</small>
-          <Button secondary disabled={!ownsRoad && state.roads[selectedId] < 5} onClick={() => dispatch({ type: 'longestRoad', playerId: ownsRoad ? null : selectedId })}>{ownsRoad ? 'Remove Longest Road' : 'Mark Longest Road'}</Button></div>
-        {!ownsRoad && state.roads[selectedId] < 5 && <small>At least 5 connected roads are needed to mark Longest Road.</small>}</>}
+          <Button secondary disabled={!ownsRoad && state.roads[selectedId] < 5} onClick={() => dispatch({ type: 'longestRoad', playerId: ownsRoad ? null : selectedId })}>{ownsRoad ? 'Remove Longest Road' : 'Mark Longest Road'}</Button></div>}
       </section>}
-      {activeSection === 'knights' && <section className="panel" role="tabpanel" id={tabId + '-knights-panel'} aria-labelledby={tabId + '-knights-tab'}><div className="panel-heading"><h2 className="with-avatar"><Avatar player={selected} />{selected.name}’s knights</h2>
+      {activeSection === 'knights' && <section className="panel" role="tabpanel" id={tabId + '-knights-panel'} aria-labelledby={tabId + '-knights-tab'}><div className="panel-heading"><div className="heading-with-info"><h2 className="with-avatar"><Avatar player={selected} />{selected.name}’s knights</h2><Info label="Knights">Count knights played. At least 3 are needed. The holder keeps the bonus on a tie.</Info></div>
         <div className="actions"><button className="icon-button" aria-label={'Remove a played knight for ' + selected.name} disabled={state.knights[selectedId] === 0} onClick={() => dispatch({ type: 'knights', playerId: selectedId, amount: -1 })}>−</button>
           <strong className="road-count" aria-label={selected.name + ' played knights'}>{state.knights[selectedId]}</strong><button className="icon-button" aria-label={'Add a played knight for ' + selected.name} onClick={() => dispatch({ type: 'knights', playerId: selectedId, amount: 1 })}>+</button></div>
       </div><div className="panel-heading"><small>Largest Army · {armyHolder ? armyHolder.name + ' (+2 points)' : 'Unclaimed'}</small><Button onClick={() => setRobber({ knightPlayerId: selectedId })}>Play knight</Button></div>
-        <small>Count knights played. At least 3 are needed. The holder keeps the bonus on a tie.</small>
       </section>}
       {activeSection === 'settlements' && <section className="settlements-tab" role="tabpanel" id={tabId + '-settlements-panel'} aria-labelledby={tabId + '-settlements-tab'}>
-        <div className="panel-heading"><h2>Villages & cities</h2><Button disabled={!canEdit || placing && buildings.length >= progress.requiredCount} onClick={() => openEditor(null)}>+ Add village</Button></div>
-        {buildings.length === 0 && <section className="panel"><h2>Place your first villages</h2><p>Add {selected.name}’s villages and their adjacent production tiles.</p></section>}
+        <div className="panel-heading"><div className="heading-with-info"><h2>Villages & cities</h2><Info label="Settlements">Add {selected.name}’s villages and their adjacent production tiles.</Info></div><Button disabled={!canEdit || placing && buildings.length >= progress.requiredCount} onClick={() => openEditor(null)}>+ Add village</Button></div>
+        {buildings.length === 0 && <section className="panel"><h2>No settlements yet</h2></section>}
         {buildings.map((building) => <section key={building.id} className="panel"><div className="panel-heading"><div><span className="eyebrow">{building.kind === 'city' ? 'City' : 'Village'}</span><h2>{building.label}</h2></div>
           <div className="actions"><Button secondary disabled={placing} onClick={() => dispatch({ type: 'buildingKind', id: building.id, kind: building.kind === 'village' ? 'city' : 'village' })}>
             <span className="building-change-content">{building.kind === 'village' ? 'Upgrade' : 'Downgrade'}<BuildingIcon kind={building.kind === 'village' ? 'city' : 'village'} player={selected} /></span>
@@ -143,7 +141,7 @@ export function TrackerScreen({ state, dispatch, onExit, themeControl }: { state
           {points[player.id].largestArmyPoints > 0 && <small className="tag">Largest Army +2</small>}</div>
         <div className="score-column"><strong>{points[player.id].total} pt</strong>{index === state.turnIndex && <small className="tag">{placing ? 'PLACE' : 'TURN'}</small>}</div>
       </button>)}
-    </div></section>{placing ? <section className="panel"><h2>Setup phase</h2><p>Rolling starts after everyone places two villages and two roads.</p></section>
+    </div></section>{placing ? <section className="panel"><div className="heading-with-info"><h2>Setup phase</h2><Info label="Starting the game">Rolling starts after everyone places two villages and two roads.</Info></div></section>
       : <>{!state.automaticRolls && <section className="panel"><h2>Record a roll</h2><div className="number-pad">{DICE_NUMBERS.map((number) => <button key={number} className={number === 7 ? 'roll-seven' : undefined} aria-label={'Record dice roll ' + number} aria-pressed={last?.total === number} onClick={() => dispatch({ type: 'roll', total: number })}>{number}</button>)}</div>
       </section>}<section className="panel robber-panel" aria-label="Robber">
           <div className="robber-details"><h2 className="robber-title"><RobberIcon />Robber</h2>{blocked ? <HexCard hex={blocked} neighbours={affected} blocked /> : <div className="hex-card desert"><strong>Untracked hex</strong><small>No production blocked</small></div>}
